@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Tandem.App.Views.AddPhonePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:setup="using:Tandem.App.Views.Setup">
+
+    <setup:SetupGuideView AddMode="True" Finished="Guide_Finished" />
+</Page>

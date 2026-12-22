@@ -154,6 +154,8 @@ public partial class App : Application
                 ShowWindow();
                 main?.NavigateTo("files");
             }, Enabled: phone is not null),
+            .. s.Session.Connected.Where(p => p.Info.HardwareSerial != phone?.Info.HardwareSerial)
+                .Select(p => new TrayMenuItem($"Switch to {p.Info.Name}", () => _ = main?.SwitchPhoneAsync(p.Info.HardwareSerial))),
             TrayMenuItem.Separator,
             new("Show phone notifications", () =>
             {

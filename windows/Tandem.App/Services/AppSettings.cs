@@ -25,6 +25,10 @@ public sealed class AppSettings
     public bool StartWithWindows { get; set; } = true;
     /// <summary>Whether we've told the user that closing the window keeps Tandem in the tray.</summary>
     public bool TrayHintShown { get; set; }
+    /// <summary>Phones that have connected to this PC, for the switcher.</summary>
+    public List<KnownPhone> Phones { get; set; } = [];
+    /// <summary>Hardware serial of the phone the user last picked (or first connected).</summary>
+    public string? SelectedPhone { get; set; }
     /// <summary>Name of the last phone that connected; when set, a disconnected Home shows "Looking for …" rather than the full setup guide.</summary>
     public string? LastPhoneName { get; set; }
     /// <summary>BrandGuide id, for brand-specific wording ("OS version" vs "Build number").</summary>
@@ -44,6 +48,9 @@ public sealed class AppSettings
         WindowTitle = windowTitle,
     };
 }
+
+/// <summary>A phone Tandem has seen. <paramref name="Brand"/> is a BrandGuide id.</summary>
+public sealed record KnownPhone(string Serial, string Name, string Brand);
 
 /// <summary>Settings live in %LOCALAPPDATA%\Tandem\settings.json.</summary>
 public sealed class SettingsStore

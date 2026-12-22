@@ -28,7 +28,26 @@
             IsBackButtonVisible="Collapsed"
             IsPaneToggleButtonVisible="False"
             OpenPaneLength="210"
-            SelectionChanged="Nav_SelectionChanged">
+            SelectionChanged="Nav_SelectionChanged"
+            ItemInvoked="Nav_ItemInvoked">
+            <NavigationView.PaneHeader>
+                <!-- Which phone Tandem works with. Hidden until there is one. -->
+                <DropDownButton x:Name="PhoneSwitcher" Visibility="Collapsed" Margin="0,0,8,6" Padding="10,7"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                ToolTipService.ToolTip="Switch phone or add another">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse x:Name="PhoneDot" Width="8" Height="8" VerticalAlignment="Center" />
+                        <TextBlock x:Name="PhoneSwitcherText" Grid.Column="1" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <DropDownButton.Flyout>
+                        <MenuFlyout x:Name="PhoneMenu" Placement="BottomEdgeAlignedLeft" />
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </NavigationView.PaneHeader>
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="PhoneItem" Content="Phone" Tag="home">
                     <NavigationViewItem.Icon>

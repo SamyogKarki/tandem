@@ -29,8 +29,46 @@ public sealed partial class SettingsPage : Page
         DownloadFolderText.Text = s.DownloadFolder;
         var version = typeof(App).Assembly.GetName().Version;
         VersionText.Text = $"Tandem {version?.ToString(3)} · scrcpy {ToolPaths.ScrcpyVersion}";
+        RenderPhones();
+        AppServices.Current.Session.PhonesChanged += RenderPhones;
+        Unloaded += (_, _) => AppServices.Current.Session.PhonesChanged -= RenderPhones;
         _ready = true;
     }
+
+    private void RenderPhones()
+    {
+        var session = AppServices.Current.Session;
+        PhonesList.Children.Clear();
+        foreach (var phone in session.Known.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var online = session.IsOnline(phone.Serial);
+            var row = new Grid { ColumnSpacing = 16, MinHeight = 44 };
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(new TextBlock { Text = phone.Name });
+            text.Children.Add(new TextBlock
+            {
+                Text = online ? "Connected" : "Not connected",
+                FontSize = 12,
+                Style = (Style)Application.Current.Resources["SecondaryText"],
+            });
+            row.Children.Add(text);
+            // A connected phone would be back on the list a second later.
+            if (!online)
+            {
+                var remove = new Button { Content = "Remove", VerticalAlignment = VerticalAlignment.Center };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(remove, $"Remove {phone.Name}");
+                remove.Click += (_, _) => session.Forget(phone.Serial);
+                Grid.SetColumn(remove, 1);
+                row.Children.Add(remove);
+            }
+            PhonesList.Children.Add(row);
+        }
+    }
+
+    private void AddPhone_Click(object sender, RoutedEventArgs e) =>
+        (((App)Application.Current).Window as MainWindow)?.NavigateTo("add");
 
     private static SettingsStore Store => AppServices.Current.Settings;
 

@@ -21,12 +21,13 @@
                         <ProgressRing IsActive="True" Width="22" Height="22" />
                         <TextBlock x:Name="WaitingTitle" Style="{StaticResource TitleTextBlockStyle}" TextWrapping="Wrap" />
                     </StackPanel>
+                    <StackPanel x:Name="WaitingOthers" Orientation="Horizontal" Spacing="8" />
                     <TextBlock Style="{StaticResource SecondaryText}"
                                Text="Tandem connects by itself when your phone is nearby. If it's taking a while, check these:" />
                     <StackPanel x:Name="WaitingChecks" Spacing="14" />
                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                         <Button Content="Pair it again" Click="PairAgain_Click" />
-                        <Button Content="Set up a different phone" Click="NewPhone_Click" />
+                        <Button Content="Add a phone" Click="NewPhone_Click" />
                     </StackPanel>
                 </StackPanel>
                 <setup:PhoneMock x:Name="WaitingMock" Grid.Column="1" VerticalAlignment="Top" />

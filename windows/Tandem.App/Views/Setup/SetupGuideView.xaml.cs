@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using QRCoder;
 using Tandem.App.Services;
+using Tandem.Core.Devices;
 using Tandem.Core.Pairing;
 using Windows.Storage.Streams;
 
@@ -24,6 +25,16 @@ public sealed partial class SetupGuideView : UserControl
     private BrandGuide _brand = BrandGuide.Other;
     private bool _showWizard;
     private CancellationTokenSource? _pairingCts;
+    /// <summary>Phones already connected when the guide opened: not the one being added.</summary>
+    private HashSet<string> _before = [];
+    private HashSet<string> _known = [];
+    private bool _finished;
+
+    /// <summary>Adding one more phone, whether or not another is connected (see AddPhonePage).</summary>
+    public bool AddMode { get; set; }
+
+    /// <summary>Add mode only: the phone was added, or the user cancelled.</summary>
+    public event EventHandler? Finished;
 
     public SetupGuideView()
     {
@@ -36,16 +47,59 @@ public sealed partial class SetupGuideView : UserControl
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         Session.PropertyChanged += OnSessionChanged;
+        Session.PhonesChanged += OnPhonesChanged;
         _brand = BrandGuide.ById(Settings.Current.PhoneBrand);
-        _showWizard = Settings.Current.LastPhoneName is null;
+        _showWizard = AddMode || Settings.Current.LastPhoneName is null;
         _step = Step.Brand;
+        _finished = false;
+        _before = Session.Connected.Select(p => p.Info.HardwareSerial).ToHashSet();
+        _known = Session.Known.Select(p => p.Serial).ToHashSet();
         Render();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         Session.PropertyChanged -= OnSessionChanged;
+        Session.PhonesChanged -= OnPhonesChanged;
         _pairingCts?.Cancel();
+    }
+
+    private void OnPhonesChanged()
+    {
+        if (AddMode)
+        {
+            // A USB cable, or a phone that was paired before: it connects without scanning anything.
+            var added = PhonePicker.FindAdded(Session.Connected, _before, _known,
+                p => BrandGuide.ForManufacturer(p.Info.Manufacturer).Id == _brand.Id);
+            if (_step != Step.Brand && added is not null) Finish(added.Info.HardwareSerial);
+        }
+        else if (!Session.IsConnected && !_showWizard)
+        {
+            Render(); // "Use … instead" depends on what's connected
+        }
+    }
+
+    private void Finish(string hardwareSerial)
+    {
+        if (_finished) return;
+        _finished = true;
+        _pairingCts?.Cancel();
+        Session.Choose(hardwareSerial);
+        Finished?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Paired: use that phone, even if Tandem was waiting for another one.</summary>
+    private async Task OnPairedAsync(string serial)
+    {
+        await AppServices.Current.Tracker.RefreshAsync(CancellationToken.None);
+        var phones = AppServices.Current.Tracker.Current.Phones;
+        // adb may list the phone under a second name; then it's the one that wasn't there before.
+        var phone = phones.FirstOrDefault(p => p.Serial == serial)
+                    ?? phones.FirstOrDefault(p => !_before.Contains(p.Info.HardwareSerial))
+                    ?? phones.FirstOrDefault(p => BrandGuide.ForManufacturer(p.Info.Manufacturer).Id == _brand.Id);
+        if (phone is null) return;
+        if (AddMode) Finish(phone.Info.HardwareSerial);
+        else Session.Choose(phone.Info.HardwareSerial);
     }
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
@@ -59,9 +113,20 @@ public sealed partial class SetupGuideView : UserControl
                 _ = StartQrAsync();
                 break;
             case nameof(PhoneSession.IsConnected):
-                // The Home page swaps this view out once connected; stop advertising the code.
-                if (Session.IsConnected) _pairingCts?.Cancel();
-                else Render();
+                if (AddMode) break; // that's the other phone
+                if (Session.IsConnected)
+                {
+                    // The Home page swaps this view out; stop advertising the code, and start with
+                    // "Looking for …" next time.
+                    _pairingCts?.Cancel();
+                    _showWizard = false;
+                    _step = Step.Brand;
+                }
+                else
+                {
+                    _before = Session.Connected.Select(p => p.Info.HardwareSerial).ToHashSet();
+                    Render();
+                }
                 break;
         }
     }
@@ -88,7 +153,10 @@ public sealed partial class SetupGuideView : UserControl
         PairExtras.Visibility = Visibility.Collapsed;
         QrPanel.Visibility = Visibility.Collapsed;
         Mock.Visibility = Visibility.Visible;
-        BackButton.Visibility = _step == Step.Brand ? Visibility.Collapsed : Visibility.Visible;
+        // The first step can only be left if there's something to go back to.
+        var canLeave = AddMode || Session.Current is not null || Settings.Current.LastPhoneName is not null;
+        BackButton.Visibility = _step == Step.Brand && !canLeave ? Visibility.Collapsed : Visibility.Visible;
+        BackButton.Content = _step == Step.Brand ? "Cancel" : "Back";
         NextButton.Visibility = Visibility.Visible;
         if (_step != Step.Pair) _pairingCts?.Cancel();
 
@@ -103,7 +171,7 @@ public sealed partial class SetupGuideView : UserControl
 
     private void RenderBrand()
     {
-        StepLabel.Text = "Connect your phone";
+        StepLabel.Text = AddMode ? "Add a phone" : "Connect your phone";
         StepTitle.Text = "What phone do you have?";
         StepIntro.Text = "Tandem connects over Wi-Fi using Android's built-in Wireless debugging. Nothing to install on the phone. " +
                          "Pick your phone and we'll show you exactly where to tap. It takes about two minutes, once.";
@@ -206,12 +274,20 @@ public sealed partial class SetupGuideView : UserControl
 
     private void RenderWaiting()
     {
-        var name = Settings.Current.LastPhoneName ?? "your phone";
+        var name = Session.Current?.Name ?? Settings.Current.LastPhoneName ?? "your phone";
+        if (Session.Current is { } waitingFor) _brand = BrandGuide.ById(waitingFor.Brand);
         WaitingTitle.Text = $"Looking for {name}…";
+        WaitingOthers.Children.Clear();
+        foreach (var other in Session.Connected)
+        {
+            var button = new Button { Content = $"Use {other.Info.Name} instead", Style = Res<Style>("AccentButtonStyle") };
+            button.Click += (_, _) => Session.Choose(other.Info.HardwareSerial);
+            WaitingOthers.Children.Add(button);
+        }
         WaitingChecks.Children.Clear();
         WaitingChecks.Children.Add(Check("", "Your phone is on the **same Wi-Fi** as this PC, and unlocked."));
         WaitingChecks.Children.Add(Check("",
-            $"**Wireless debugging** is on. It switches off when your phone restarts. Turn it back on in **{_brand.DevOptionsPath} → Wireless debugging**."));
+            $"**Wireless debugging** is on. It can switch off when your phone restarts. Turn it back on in **{_brand.DevOptionsPath} → Wireless debugging**."));
         WaitingChecks.Children.Add(Check("", "Or plug your phone into this PC with a USB cable."));
         WaitingMock.Show("Developer options", [
             new MockRow("USB debugging", MockEnd.SwitchOff),
@@ -243,6 +319,16 @@ public sealed partial class SetupGuideView : UserControl
 
     private void Back_Click(object sender, RoutedEventArgs e)
     {
+        if (_step == Step.Brand)
+        {
+            if (AddMode)
+            {
+                _finished = true;
+                Finished?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+            _showWizard = false;
+        }
         _step = _step switch
         {
             Step.Pair => Step.WirelessDebugging,
@@ -283,8 +369,7 @@ public sealed partial class SetupGuideView : UserControl
         }, busy: stage != PairingStage.Connected, success: stage == PairingStage.Connected));
         try
         {
-            await AppServices.Current.Pairing.PairWithQrAsync(qr, progress, cts.Token);
-            await AppServices.Current.Tracker.RefreshAsync(CancellationToken.None);
+            await OnPairedAsync(await AppServices.Current.Pairing.PairWithQrAsync(qr, progress, cts.Token));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -309,8 +394,7 @@ public sealed partial class SetupGuideView : UserControl
         }, busy: stage != PairingStage.Connected, success: stage == PairingStage.Connected));
         try
         {
-            await AppServices.Current.Pairing.PairWithCodeAsync(EndpointBox.Text, CodeBox.Text, progress, cts.Token);
-            await AppServices.Current.Tracker.RefreshAsync(CancellationToken.None);
+            await OnPairedAsync(await AppServices.Current.Pairing.PairWithCodeAsync(EndpointBox.Text, CodeBox.Text, progress, cts.Token));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

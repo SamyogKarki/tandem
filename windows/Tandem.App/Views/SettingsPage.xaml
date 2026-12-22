@@ -118,6 +118,14 @@
                 </Grid>
             </Border>
 
+            <TextBlock Text="Your phones" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,4" />
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="4">
+                    <StackPanel x:Name="PhonesList" Spacing="4" />
+                    <Button Content="Add a phone" Click="AddPhone_Click" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,4" />
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="8">

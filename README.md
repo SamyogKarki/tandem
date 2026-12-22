@@ -21,11 +21,12 @@ Tandem isn't code-signed yet, so Windows may say "Windows protected your PC": cl
 | **Drag & drop**: drop PC files and folders onto the phone, drag phone files out to Explorer | ✅ |
 | **Shared clipboard**: copy on one device, paste on the other, even with the mirror window closed | ✅ |
 | **Phone notifications on the PC**: Windows notifications with the sender's photo; reply right from the notification; click to open that app in its own window on the PC; dismissing on the phone clears it on the PC | ✅ (companion app) |
+| **More than one phone**: add your phones and tablets, and switch between them from the button at the top. A short Wi-Fi drop doesn't switch phones | ✅ |
 | **Lives in the tray**: starts with Windows, closing the window keeps the phone connected, one instance only | ✅ |
 | **Notifications page**: everything in the phone's notification shade, with reply, action buttons, dismiss, and Clear all. Turn off any app with one click, or pause pop-ups for an hour | ✅ (companion app) |
 | **Call alerts**: incoming calls ring on the PC with Answer and Decline. You talk on the phone. Calls ring even while pop-ups are paused. Try it with "Try a pretend call" in Settings | ✅ (companion app) |
 | **Reconnect by itself**: after the phone restarts or Wi-Fi drops, the phone switches Wireless debugging back on, on Wi-Fi where you've used Tandem. Switch it off yourself and it stays off | ✅ (companion app) |
-| Calls through the PC's mic and speakers (Bluetooth hands-free) | Phase 3 (feasibility spike first) |
+| Calls through the PC's mic and speakers (Bluetooth hands-free) | Next. Proven with a test app ([spikes/calls](spikes/calls)) |
 | Phone in File Explorer's sidebar | Later |
 
 ## How it works

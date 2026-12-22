@@ -12,6 +12,8 @@ public sealed partial class PhoneSession : ObservableObject
 {
     private readonly DispatcherQueue _ui;
     private readonly SettingsStore _settings;
+    private DeviceSnapshot _snapshot = DeviceSnapshot.Empty;
+    private readonly PhonePicker _picker;
     private CancellationTokenSource? _batteryCts;
     private CancellationTokenSource? _controlCts;
 
@@ -19,7 +21,42 @@ public sealed partial class PhoneSession : ObservableObject
     {
         _ui = ui;
         _settings = settings;
+        _picker = new PhonePicker(settings.Current.SelectedPhone);
         tracker.Changed += snapshot => _ui.TryEnqueue(() => Apply(snapshot));
+    }
+
+    /// <summary>The list of phones, their names or which are connected changed (UI thread).</summary>
+    public event Action? PhonesChanged;
+
+    public IReadOnlyList<KnownPhone> Known => _settings.Current.Phones;
+    public IReadOnlyList<PhoneConnection> Connected => _snapshot.Phones;
+    public bool IsOnline(string serial) => _snapshot.Phones.Any(p => p.Info.HardwareSerial == serial);
+
+    /// <summary>The phone in use, or the one being waited for. Null before the first phone.</summary>
+    public KnownPhone? Current => Known.FirstOrDefault(p => p.Serial == _picker.Wanted);
+
+    /// <summary>Switches to a phone. If it isn't connected, Home says it's looking for it.</summary>
+    public void Choose(string serial)
+    {
+        _picker.Choose(serial);
+        if (_settings.Current.SelectedPhone != serial)
+        {
+            _settings.Current.SelectedPhone = serial;
+            _settings.Save();
+        }
+        Refresh();
+        PhonesChanged?.Invoke();
+    }
+
+    /// <summary>Takes a phone off the list. It comes back if it connects again.</summary>
+    public void Forget(string serial)
+    {
+        _settings.Current.Phones.RemoveAll(p => p.Serial == serial);
+        if (_settings.Current.SelectedPhone == serial) _settings.Current.SelectedPhone = null;
+        _settings.Save();
+        _picker.Forget(serial);
+        Refresh();
+        PhonesChanged?.Invoke();
     }
 
     /// <summary>
@@ -76,10 +113,49 @@ public sealed partial class PhoneSession : ObservableObject
 
     private void Apply(DeviceSnapshot snapshot)
     {
+        _snapshot = snapshot;
         HasUnauthorizedDevice = snapshot.HasUnauthorizedDevice;
-        var next = snapshot.Phones.FirstOrDefault(p => p.Serial == Phone?.Serial) ?? snapshot.Phones.FirstOrDefault();
-        if (next?.Serial == Phone?.Serial) return;
+        Remember(snapshot.Phones);
+        Refresh();
+        PhonesChanged?.Invoke();
+    }
 
+    /// <summary>Adds new phones to the list and keeps names current (people rename their phones).</summary>
+    private void Remember(IReadOnlyList<PhoneConnection> phones)
+    {
+        var known = _settings.Current.Phones;
+        var changed = false;
+        foreach (var info in phones.Select(p => p.Info))
+        {
+            var entry = new KnownPhone(info.HardwareSerial, info.Name, BrandGuide.ForManufacturer(info.Manufacturer).Id);
+            var i = known.FindIndex(p => p.Serial == entry.Serial);
+            if (i >= 0 && known[i] == entry) continue;
+            if (i >= 0) known[i] = entry;
+            else known.Add(entry);
+            changed = true;
+        }
+        if (changed) _settings.Save();
+    }
+
+    /// <summary>Works out which phone to use now (see <see cref="PhonePicker"/>).</summary>
+    private void Refresh()
+    {
+        var next = _picker.Update(_snapshot.Phones);
+        if (_picker.AskAgainIn is { } wait)
+        {
+            // Another phone is here, but the one in use gets a little time to come back.
+            _ = Task.Delay(wait + TimeSpan.FromMilliseconds(200)).ContinueWith(_ => _ui.TryEnqueue(() =>
+            {
+                if (Phone is not null) return;
+                Refresh();
+                PhonesChanged?.Invoke();
+            }), TaskScheduler.Default);
+        }
+        if (next?.Serial != Phone?.Serial) Use(next);
+    }
+
+    private void Use(PhoneConnection? next)
+    {
         Phone = next;
         Battery = null;
         ControlBlocked = false;
@@ -95,6 +171,7 @@ public sealed partial class PhoneSession : ObservableObject
             // Remember the phone: next time Home says "Looking for …" instead of the full guide.
             _settings.Current.LastPhoneName = next.Info.Name;
             _settings.Current.PhoneBrand = BrandGuide.ForManufacturer(next.Info.Manufacturer).Id;
+            _settings.Current.SelectedPhone ??= next.Info.HardwareSerial;
             _settings.Save();
         }
     }
