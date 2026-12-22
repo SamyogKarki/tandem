@@ -19,6 +19,7 @@ internal static class InstallHooks
         Try(() => Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\CLSID\{{{ToastActivator.Clsid}}}", false));
         Try(() => Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\AppUserModelId\" + Program.AppUserModelId, false));
         Try(() => File.Delete(StartMenuShortcut.ShortcutPath));
+        Try(() => Task.Run(Calls.CallsPackage.RemoveAsync).Wait(TimeSpan.FromSeconds(8)));
         // Our adb server runs from the install folder too: ask it to stop, and make sure it did.
         Try(() =>
         {

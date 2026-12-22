@@ -29,6 +29,9 @@ public sealed class AppSettings
     public List<KnownPhone> Phones { get; set; } = [];
     /// <summary>Hardware serial of the phone the user last picked (or first connected).</summary>
     public string? SelectedPhone { get; set; }
+    /// <summary>Take the phone's calls over Bluetooth, and which phone (a Windows device id).</summary>
+    public bool CallsOn { get; set; }
+    public string? CallsPhone { get; set; }
     /// <summary>Name of the last phone that connected; when set, a disconnected Home shows "Looking for …" rather than the full setup guide.</summary>
     public string? LastPhoneName { get; set; }
     /// <summary>BrandGuide id, for brand-specific wording ("OS version" vs "Build number").</summary>

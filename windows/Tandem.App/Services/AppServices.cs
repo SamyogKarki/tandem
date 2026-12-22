@@ -26,6 +26,8 @@ public sealed class AppServices
         Files = new ViewModels.FilesViewModel(Session, Settings);
         Toasts = new ToastPresenter();
         Notifications = new NotificationService(Session, Settings, Tools, Toasts, Mirror, ui);
+        Calls = new Calls.CallService(Settings, Session, ui);
+        Notifications.CallsHandled = () => Calls.IsReady;
         Updates = new UpdateService(ui);
     }
 
@@ -45,6 +47,7 @@ public sealed class AppServices
     public ToastPresenter Toasts { get; }
     public NotificationService Notifications { get; }
     public UpdateService Updates { get; }
+    public Calls.CallService Calls { get; }
 
     public static AppServices Create(DispatcherQueue ui) => Current = new AppServices(ui);
 
@@ -70,6 +73,7 @@ public sealed class AppServices
     {
         _cts.Cancel();
         await Mirror.StopAsync();
+        await Calls.StopAsync();
         Clipboard.Dispose();
         try
         {

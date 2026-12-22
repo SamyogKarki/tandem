@@ -61,6 +61,9 @@
     <!-- scrcpy shows this image when the phone disconnects -->
     <None Include="$(ScrcpyVendorDir)disconnected.png" Link="tools\scrcpy\disconnected.png" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Identity for the call process (Calls\CallsPackage.cs); not a package manifest for this project -->
+    <None Remove="Calls\AppxManifest.xml" />
+    <None Include="Calls\AppxManifest.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CheckVendoredTools" BeforeTargets="BeforeBuild">
     <Error Condition="!Exists('$(ScrcpyVendorDir)scrcpy.exe')" Text="scrcpy $(ScrcpyVersion) is missing. Run tools\fetch-vendor.ps1 from the repo root, then build again." />

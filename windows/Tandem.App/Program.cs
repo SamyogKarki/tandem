@@ -18,6 +18,9 @@ public static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // Started through the calls package: this is the call process, not the app.
+        if (Calls.CallsPackage.IsThisProcess) return Calls.CallHost.Run(args);
+
         // First of all: when the installer starts Tandem to install, update or uninstall it, this
         // does that part and exits. It also finishes an update that downloaded last time.
         VelopackApp.Build()

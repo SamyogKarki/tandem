@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Tandem.App.Calls.CallWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Tandem call">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root" Padding="20,16,20,20" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="DragArea" ColumnSpacing="14" Background="Transparent">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <PersonPicture x:Name="Picture" Width="52" Height="52" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock x:Name="CallerText" Style="{StaticResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="StatusText" Style="{StaticResource SecondaryText}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Assertive" />
+            </StackPanel>
+        </Grid>
+
+        <InfoBar x:Name="MicBar" Grid.Row="1" Severity="Warning" IsClosable="False" IsOpen="False" Visibility="Collapsed"
+                 Message="Your microphone is muted in Windows. The caller can't hear you.">
+            <InfoBar.ActionButton>
+                <Button x:Name="UnmuteMicButton" Content="Turn it on" Click="UnmuteMic_Click" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <Grid x:Name="RingingButtons" Grid.Row="2" ColumnSpacing="10" VerticalAlignment="Bottom">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <Button x:Name="DeclineButton" HorizontalAlignment="Stretch" Click="Decline_Click" AutomationProperties.Name="Decline"
+                    Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE778;" FontSize="16" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock Text="Decline" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="AnswerButton" Grid.Column="1" HorizontalAlignment="Stretch" Click="Answer_Click" AutomationProperties.Name="Answer"
+                    Style="{StaticResource AccentButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE717;" FontSize="16" />
+                    <TextBlock Text="Answer" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <Grid x:Name="TalkingButtons" Grid.Row="2" ColumnSpacing="10" VerticalAlignment="Bottom" Visibility="Collapsed">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <ToggleButton x:Name="MuteButton" HorizontalAlignment="Stretch" Content="Mute" Click="Mute_Click" />
+            <Button x:Name="SoundButton" Grid.Column="1" HorizontalAlignment="Stretch" Click="Sound_Click" />
+            <Button x:Name="HangUpButton" Grid.Column="2" HorizontalAlignment="Stretch" Content="Hang up" Click="HangUp_Click"
+                    Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+        </Grid>
+    </Grid>
+</Window>

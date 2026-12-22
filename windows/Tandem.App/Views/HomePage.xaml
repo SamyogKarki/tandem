@@ -108,6 +108,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <!-- Notifications -->
@@ -207,6 +208,33 @@
                                 <TextBlock Text="Browse photos, downloads and documents. Drag files in and out." Style="{StaticResource SecondaryText}" />
                             </StackPanel>
                             <Button Grid.Column="2" Content="Open files" Click="Files_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Calls over Bluetooth. Last, so nothing shifts on PCs that can't do it. -->
+                    <Border Grid.Row="3" Grid.ColumnSpan="2" Style="{StaticResource CardStyle}"
+                            Visibility="{x:Bind app:Ui.Show(Calls.IsSupported)}">
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource IconBadgeStyle}">
+                                <FontIcon Glyph="&#xE717;" FontSize="18" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="Phone calls" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind Calls.StatusText, Mode=OneWay}" Style="{StaticResource SecondaryText}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                <ProgressRing IsActive="{x:Bind Calls.IsWorking, Mode=OneWay}" Width="20" Height="20"
+                                              Visibility="{x:Bind app:Ui.Show(Calls.IsWorking), Mode=OneWay}" />
+                                <Button Content="{x:Bind Calls.HelpButton, Mode=OneWay}" Click="CallsHelp_Click"
+                                        Visibility="{x:Bind app:Ui.ShowText(Calls.HelpButton), Mode=OneWay}" />
+                                <ToggleSwitch x:Name="CallsToggle" OnContent="On" OffContent="Off" MinWidth="0" Toggled="CallsToggle_Toggled"
+                                              AutomationProperties.Name="Take phone calls on this PC" />
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </Grid>

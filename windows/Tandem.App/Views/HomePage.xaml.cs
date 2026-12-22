@@ -20,6 +20,7 @@ public sealed partial class HomePage : Page
         ScreenOffToggle.IsOn = s.MirrorScreenOff;
         ClipboardToggle.IsOn = s.ShareClipboard;
         NotificationsToggle.IsOn = s.ShowNotifications;
+        CallsToggle.IsOn = s.CallsOn;
         _loading = false;
     }
 
@@ -27,6 +28,16 @@ public sealed partial class HomePage : Page
     public MirrorService Mirror => AppServices.Current.Mirror;
     public ClipboardService Clipboard => AppServices.Current.Clipboard;
     public NotificationService Notifications => AppServices.Current.Notifications;
+    public Calls.CallService Calls => AppServices.Current.Calls;
+
+    private async void CallsToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading || CallsToggle.IsOn == Calls.IsOn) return;
+        if (CallsToggle.IsOn) Calls.TurnOn();
+        else await Calls.TurnOffAsync();
+    }
+
+    private async void CallsHelp_Click(object sender, RoutedEventArgs e) => await Calls.OpenHelpAsync();
 
     /// <summary>
     /// Explains what will happen, and on Xiaomi phones first walks through "Install via USB":

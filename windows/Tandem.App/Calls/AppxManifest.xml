@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gives Tandem.exe the Windows app identity that phone calls need, for its call process only (see
+     CallHost). A "sparse" package: just this file; the program stays where Tandem is installed.
+     Change Version together with CallsPackage.Version, or PCs keep the old one. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:uap13="http://schemas.microsoft.com/appx/manifest/uap/windows10/13"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap10 uap13 rescap">
+  <Identity Name="SamyogKarki.Tandem.Calls" Publisher="CN=Samyog Karki" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Tandem calls</DisplayName>
+    <PublisherDisplayName>Samyog Karki</PublisherDisplayName>
+    <Logo>Assets\tandem-256.png</Logo>
+    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+  <Resources><Resource Language="en-us" /></Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Applications>
+    <Application Id="Calls" Executable="Tandem.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements AppListEntry="none" DisplayName="Tandem calls" Description="Your phone's calls on this PC" BackgroundColor="transparent"
+                          Square150x150Logo="Assets\tandem-256.png" Square44x44Logo="Assets\tandem-256.png" />
+      <Extensions>
+        <!-- "This app takes calls". Without it PhoneLineTransportDevice.RegisterApp does nothing and
+             reports no error, and Windows hangs up on the phone. -->
+        <uap13:Extension Category="windows.phoneCallActivation" />
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <uap:Capability Name="phoneCall" />
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+    <rescap:Capability Name="phoneLineTransportManagement" />
+    <DeviceCapability Name="bluetooth" />
+  </Capabilities>
+</Package>

@@ -343,6 +343,7 @@ public sealed partial class NotificationService : ObservableObject
         }
 
         if (unchanged) return;
+        if (n.IsIncomingCall && IsPhoneApp(n.Package) && CallsHandled()) return; // the call window has it
         if (IsPaused && !n.IsIncomingCall) return;
         _toasts.Show(n, ExistingIcon(n.Package), avatar, _settings.Current.ShowMessageText);
     }
@@ -359,6 +360,14 @@ public sealed partial class NotificationService : ObservableObject
         Items.Clear();
         _shown.Clear();
     }
+
+    /// <summary>Whether normal phone calls already arrive over Bluetooth (see CallService).</summary>
+    public Func<bool> CallsHandled { get; set; } = () => false;
+
+    /// <summary>The phone's own calling app; WhatsApp and others still ring through their notifications.</summary>
+    private static bool IsPhoneApp(string package) =>
+        package.Contains("incallui", StringComparison.OrdinalIgnoreCase) || package.Contains("dialer", StringComparison.OrdinalIgnoreCase) ||
+        package is "com.android.server.telecom" or "com.android.phone";
 
     private bool IsMuted(string package) => _settings.Current.MutedApps.ContainsKey(package);
 

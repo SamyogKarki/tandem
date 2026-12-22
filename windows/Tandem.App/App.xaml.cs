@@ -10,6 +10,7 @@ public partial class App : Application
 {
     private MainWindow? _window;
     private TrayIcon? _tray;
+    private Calls.CallWindow? _callWindow;
     private AppServices? _services;
 
     public Window? Window => _window;
@@ -71,6 +72,11 @@ public partial class App : Application
                 CrashLog.Write("Startup", e, "Couldn't update the sign-in entry");
             }
             _ = StartServicesAsync(_services);
+            _callWindow = new Calls.CallWindow(_services.Calls);
+            _services.Calls.Start();
+#if DEBUG
+            if (commandLine.Contains("--preview-call")) _ = _services.Calls.PreviewAsync();
+#endif
             _services.Updates.UpdateReady += OnUpdateReady;
             _services.Updates.Start();
         }
