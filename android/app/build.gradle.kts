@@ -11,8 +11,8 @@ android {
         // Wireless debugging (how Tandem connects) exists from Android 11.
         minSdk = 30
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.3.3"
+        versionCode = 8
+        versionName = "0.3.4"
     }
 
     buildTypes {
@@ -29,4 +29,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }

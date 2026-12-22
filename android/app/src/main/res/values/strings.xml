@@ -27,6 +27,7 @@
     <string name="hang_up">Hang up</string>
     <string name="reconnect_switch">Reconnect by itself after a restart</string>
     <string name="status_reconnect_on">Turns Wireless debugging back on after a restart or when Wi-Fi drops, on Wi-Fi where your PC has connected (%1$d remembered). If you switch it off yourself, it stays off until you switch it on again.</string>
+    <string name="status_reconnect_paused">Paused: Wireless debugging was switched off on this Wi-Fi. Switch it on in Developer options to start again.</string>
     <string name="status_reconnect_off">Off. After a restart, turn on Wireless debugging yourself in Developer options.</string>
     <string name="status_reconnect_unavailable">Not available yet. Your PC sets this up when it connects.</string>
 </resources>

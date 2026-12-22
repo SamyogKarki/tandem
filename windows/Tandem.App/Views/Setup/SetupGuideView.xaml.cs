@@ -289,7 +289,10 @@ public sealed partial class SetupGuideView : UserControl
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            if (!cts.IsCancellationRequested) SetStatus(ex.Message + " Try a new code.", busy: false, error: true);
+            CrashLog.Info("pairing: " + ex.Message);
+            // A timeout says what to do itself; it happens after pairing, so a new code won't help.
+            if (!cts.IsCancellationRequested)
+                SetStatus(ex is TimeoutException ? ex.Message : ex.Message + " Try a new code.", busy: false, error: true);
         }
     }
 
@@ -312,6 +315,7 @@ public sealed partial class SetupGuideView : UserControl
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
+            CrashLog.Info("pairing: " + ex.Message);
             SetStatus(ex.Message, busy: false, error: true);
         }
         finally

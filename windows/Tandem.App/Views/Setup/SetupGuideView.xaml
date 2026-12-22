@@ -102,11 +102,16 @@
                                 <ProgressRing x:Name="QrLoading" IsActive="True" Width="40" Height="40" />
                             </Grid>
                         </Border>
-                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" MaxWidth="270">
-                            <ProgressRing x:Name="StatusRing" IsActive="True" Width="16" Height="16" />
-                            <FontIcon x:Name="StatusIcon" FontSize="16" Visibility="Collapsed" />
-                            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Text="Starting…" />
-                        </StackPanel>
+                        <!-- A Grid, so long messages wrap: a horizontal StackPanel cuts them off. -->
+                        <Grid ColumnSpacing="10" HorizontalAlignment="Center" MaxWidth="270">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ProgressRing x:Name="StatusRing" IsActive="True" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,0,0" />
+                            <FontIcon x:Name="StatusIcon" FontSize="16" Visibility="Collapsed" VerticalAlignment="Top" Margin="0,2,0,0" />
+                            <TextBlock x:Name="StatusText" Grid.Column="1" TextWrapping="Wrap" Text="Starting…" />
+                        </Grid>
                         <HyperlinkButton Content="Show a new code" HorizontalAlignment="Center" Click="NewCode_Click" />
                     </StackPanel>
                 </Grid>

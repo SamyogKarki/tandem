@@ -38,7 +38,7 @@ class NotificationBridgeService : NotificationListenerService() {
         // Watch for Wireless debugging going off, and switch it back on if a restart just did that
         // (a fallback for phones that hold back BOOT_COMPLETED).
         WirelessDebugging.arm(this)
-        WirelessDebugging.enableSoon(this, "listener started")
+        WirelessDebugging.restoreIfNeeded(this, "listener started")
         link?.stop()
         link = PcLink(
             onMessage = { connection, msg ->
@@ -106,7 +106,10 @@ class NotificationBridgeService : NotificationListenerService() {
                     WirelessDebugging.onPcConnected(this)
                     connection.send(JSONObject().put("t", "reconnect").put("state", reconnectState()))
                 }
-                "ping" -> connection.send(JSONObject().put("t", "pong"))
+                "ping" -> {
+                    connection.send(JSONObject().put("t", "pong"))
+                    if (WirelessDebugging.isOn(this)) WirelessDebugging.noteOn(this)
+                }
                 else -> Log.w(TAG, "Unknown message ${msg.optString("t")}")
             }
         } catch (e: Exception) {

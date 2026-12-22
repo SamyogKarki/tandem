@@ -1,3 +1,4 @@
+using AdvancedSharpAdbClient.Models;
 using Tandem.Core.Adb;
 using Tandem.Core.Devices;
 using Tandem.Core.Pairing;
@@ -135,5 +136,65 @@ public class ParsingTests
             PhoneConnection.SplitExitCode("mkdir: '/x': Permission denied\n__TANDEM_RC=1\n"));
         Assert.Equal(("", 0), PhoneConnection.SplitExitCode("__TANDEM_RC=0\n"));
         Assert.Equal(-1, PhoneConnection.SplitExitCode("no marker").ExitCode);
+    }
+
+    // Real output from a Xiaomi Pad 7 after a short Wi-Fi drop. AdvancedSharpAdbClient threw on it, so
+    // Tandem saw no phone at all.
+    private const string Renamed = "adb-9d397901-NZFVkZ (2)._adb-tls-connect._tcp";
+
+    [Fact]
+    public void Device_list_reads_names_with_spaces_and_every_state()
+    {
+        var devices = AdbDeviceList.Parse(
+            Renamed + " device product:uke_global model:2410CRP4CG device:uke transport_id:5\n" +
+            "192.168.1.90:35163     device product:uke_global model:2410CRP4CG device:uke transport_id:6\n" +
+            "R58M123ABC             unauthorized usb:1-1 transport_id:7\n" +
+            "emulator-5554\toffline\n");
+
+        Assert.Equal([Renamed, "192.168.1.90:35163", "R58M123ABC", "emulator-5554"], devices.Select(d => d.Serial));
+        Assert.Equal([DeviceState.Online, DeviceState.Online, DeviceState.Unauthorized, DeviceState.Offline], devices.Select(d => d.State));
+        Assert.Equal("2410CRP4CG", devices[0].Model);
+        Assert.Equal("5", devices[0].TransportId);
+        Assert.Equal(PhoneTransport.Wifi, PhoneInfo.TransportOf(devices[0].Serial));
+    }
+
+    [Fact]
+    public void Device_list_skips_what_it_does_not_know()
+    {
+        Assert.Empty(AdbDeviceList.Parse(""));
+        Assert.Empty(AdbDeviceList.Parse("List of devices attached\n\n"));
+        Assert.Single(AdbDeviceList.Parse("??? something new\nR58M123ABC device transport_id:1"));
+    }
+
+    [Fact]
+    public void Mdns_list_reads_a_renamed_phone_next_to_its_old_address()
+    {
+        var services = MdnsService.ParseList(
+            "List of discovered mdns services\n" +
+            "adb-9d397901-NZFVkZ (2)\t_adb-tls-connect._tcp\t192.168.1.90:35163\n" +
+            "adb-9d397901-NZFVkZ\t_adb-tls-connect._tcp\t192.168.1.90:45981\n" +
+            "adb-202305005750\t_adb._tcp\t192.168.1.64:5789\n");
+
+        Assert.Equal(["adb-9d397901-NZFVkZ (2)", "adb-9d397901-NZFVkZ", "adb-202305005750"], services.Select(s => s.Instance));
+        // Pairing has to try both: the one without a suffix is the old, dead port.
+        Assert.Equal([35163, 45981],
+            services.Where(s => PairingService.IsThisPhone(s, "adb-9d397901-NZFVkZ", "192.168.1.90")).Select(s => s.Port));
+    }
+
+    [Fact]
+    public void Stale_forwards_are_found_for_a_renamed_phone() =>
+        Assert.Equal([(Renamed, "tcp:60793")],
+            AdbHost.ParseStaleForwards(Renamed + " tcp:60793 localabstract:tandem_companion\n"));
+
+    [Fact]
+    public void A_phone_listed_twice_keeps_the_connection_in_use_unless_usb_appears()
+    {
+        static PhoneConnection On(string serial) => new(null!, new DeviceData { Serial = serial },
+            PhoneInfo.FromProps(serial, new Dictionary<string, string> { ["ro.serialno"] = "9d397901" }, "Pad"));
+        var (renamed, plain, usb) = (On(Renamed), On("adb-9d397901-NZFVkZ._adb-tls-connect._tcp"), On("9d397901"));
+
+        Assert.Equal(Renamed, Assert.Single(DeviceTracker.OnePerPhone([plain, renamed], [renamed])).Serial);
+        Assert.Equal(plain.Serial, Assert.Single(DeviceTracker.OnePerPhone([renamed, plain], [plain])).Serial);
+        Assert.Equal(usb.Serial, Assert.Single(DeviceTracker.OnePerPhone([renamed, usb], [renamed])).Serial);
     }
 }

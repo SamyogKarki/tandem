@@ -65,9 +65,12 @@ Windows PC                                            Android phone
     Tested by killing and relaunching the PC app repeatedly: 8/8 reconnects in about 1.5 s, and 1.7 s after the phone app had been frozen.
 - **Reconnecting after a restart:** Android switches Wireless debugging off at every boot and whenever Wi-Fi drops. At setup the PC grants the companion `WRITE_SECURE_SETTINGS` (a "development" permission the adb shell may grant), and the companion uses it for one thing: setting `adb_wifi_enabled` back to 1. It does that only on networks where the PC has connected before. Without location access it can't read the network name, so it recognises a network by a hash of its router, DHCP server, subnet and DNS. Android adds its own check: on a network the user never allowed, it asks instead of switching on. Nothing keeps running for this:
   - **after a restart:** the notification listener (which Android starts at boot) or `BOOT_COMPLETED` switches it on;
-  - **when it goes off:** a `JobScheduler` job triggered by changes to the `adb_wifi_enabled` setting wakes the companion. If Wi-Fi is down, Wi-Fi dropped, so it waits for Wi-Fi with a one-shot `registerNetworkCallback(PendingIntent)`. (Android fires those once and then drops them, so they can't be left armed while Wi-Fi is up.) If Wi-Fi is still up, the user switched it off, so it stays off on that network until the PC connects again.
+  - **when it goes off:** a `JobScheduler` job triggered by changes to the `adb_wifi_enabled` setting wakes the companion. If Wi-Fi is down, it waits for Wi-Fi with a one-shot `registerNetworkCallback(PendingIntent)`. (Android fires those once and then drops them, so they can't be left armed while Wi-Fi is up.)
+  - **if Wi-Fi is up again already,** it has to work out who switched it off: Android (Wi-Fi drops often last only a few seconds, and moving to the router's other band counts too) or the user. `OffReason.kt` compares the Wi-Fi connection with the one Wireless debugging was last on with. A new connection, another band or a dark screen means it was Android, so it goes back on. Otherwise the user did it, and it stays off on that network until they switch it on again.
+  - **as a safety net,** the same check runs every 15 minutes.
 
-  Tested on a Xiaomi Pad 7 (HyperOS 3): back on the PC 2 s after Wi-Fi returned, and 61 s after a restart (notifications and clipboard included). It can be switched off in the phone app.
+  Tested on a Xiaomi Pad 7 (HyperOS 3): back on the PC 2 s after Wi-Fi returned, 7 s after Android switched it off with Wi-Fi still up, and 61 s after a restart (notifications and clipboard included). It can be switched off in the phone app.
+- **Phones that change their name:** after Wireless debugging goes off and on quickly, Android advertises the phone as `adb-<serial> (2)`, because the old name hasn't expired. Tandem reads adb's device and mDNS lists itself (`AdbDeviceList`, `MdnsService`), as AdvancedSharpAdbClient 3.6 throws on names with spaces. While both names are listed, it stays on the connection it's using.
 - **Windows notifications:** Windows App SDK 2.5.1's `AppNotificationManager` is broken in self-contained unpackaged apps ([WindowsAppSDK#6774](https://github.com/microsoft/WindowsAppSDK/issues/6774)). Tandem uses the Windows toast API directly instead:
   - a per-user AUMID registration;
   - a COM toast activator, `INotificationActivationCallback`, for clicks and replies;
@@ -82,6 +85,7 @@ tools\fetch-vendor.ps1                      # downloads scrcpy 4.1 (+ adb), veri
 tools\build-companion.ps1                   # builds the Android companion APK (bundled into the app)
 dotnet build windows\Tandem.App -p:Platform=x64
 dotnet test windows\Tandem.Core.Tests
+android\gradlew -p android testDebugUnitTest      # the companion's tests (needs JAVA_HOME and ANDROID_HOME)
 ```
 
 If the companion APK isn't built, the app still builds and works; only notifications setup is unavailable.

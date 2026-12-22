@@ -64,6 +64,7 @@ class MainActivity : Activity() {
         findViewById<Switch>(R.id.reconnect_switch).isEnabled = canReconnect
         findViewById<TextView>(R.id.status_reconnect).text = when {
             !canReconnect -> getString(R.string.status_reconnect_unavailable)
+            WirelessDebugging.isEnabled(this) && WirelessDebugging.isPausedHere(this) -> getString(R.string.status_reconnect_paused)
             WirelessDebugging.isEnabled(this) ->
                 getString(R.string.status_reconnect_on, WirelessDebugging.trustedNetworkCount(this))
             else -> getString(R.string.status_reconnect_off)

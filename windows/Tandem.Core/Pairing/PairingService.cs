@@ -15,6 +15,8 @@ public enum PairingStage
 public sealed class PairingService(AdbHost adb)
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(700);
+    private static readonly TimeSpan AutoConnectGrace = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// Waits for the phone to scan the QR code, pairs, and returns the connected device serial.
@@ -54,39 +56,41 @@ public sealed class PairingService(AdbHost adb)
 
     /// <summary>
     /// After pairing, adb's mDNS auto-connect normally brings the device online within a
-    /// couple of seconds. If it doesn't, connect explicitly to the advertised endpoint.
+    /// couple of seconds. If it doesn't, connect explicitly. The phone can be advertised more than
+    /// once, with old ports that no longer answer, so try each address until one works.
     /// </summary>
     private async Task<string> WaitForConnectionAsync(string guid, string host, IProgress<PairingStage>? progress, CancellationToken ct)
     {
         progress?.Report(PairingStage.Connecting);
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-        var triedExplicit = false;
-        while (DateTime.UtcNow < deadline)
+        var started = DateTime.UtcNow;
+        var tried = new HashSet<string>(StringComparer.Ordinal);
+        while (DateTime.UtcNow - started < ConnectTimeout)
         {
             ct.ThrowIfCancellationRequested();
-            var devices = await adb.Client.GetDevicesAsync(ct).ConfigureAwait(false);
+            var devices = await adb.GetDevicesAsync(ct).ConfigureAwait(false);
             var online = devices.FirstOrDefault(d => d.State == DeviceState.Online &&
                 (d.Serial.StartsWith(guid, StringComparison.Ordinal) || d.Serial.StartsWith(host + ":", StringComparison.Ordinal)));
-            if (online is not null && !online.IsEmpty)
+            if (online is not null)
             {
                 progress?.Report(PairingStage.Connected);
                 return online.Serial;
             }
 
-            if (!triedExplicit && DateTime.UtcNow > deadline - TimeSpan.FromSeconds(26))
+            if (DateTime.UtcNow - started > AutoConnectGrace)
             {
                 var services = await adb.GetMdnsServicesAsync(ct).ConfigureAwait(false);
-                var connect = services.FirstOrDefault(s => s.Type == MdnsService.ConnectType && s.Instance == guid)
-                              ?? services.FirstOrDefault(s => s.Type == MdnsService.ConnectType && s.Host == host);
-                if (connect is not null)
+                if (services.Where(s => IsThisPhone(s, guid, host)).Select(s => s.Endpoint).FirstOrDefault(tried.Add) is { } endpoint)
                 {
-                    triedExplicit = true;
-                    try { await adb.ConnectAsync(connect.Endpoint, ct).ConfigureAwait(false); }
-                    catch (AdbCommandException) { /* keep waiting for auto-connect */ }
+                    try { await adb.ConnectAsync(endpoint, ct).ConfigureAwait(false); continue; }
+                    catch (Exception e) when (e is AdbCommandException or TimeoutException) { /* an old port; try the next one */ }
                 }
             }
             await Task.Delay(PollInterval, ct).ConfigureAwait(false);
         }
-        throw new TimeoutException("Paired, but the phone didn't come online. Make sure Wireless debugging is still on and both devices are on the same Wi-Fi.");
+        throw new TimeoutException("Paired, but your phone didn't connect. On the phone, turn Wireless debugging off and on again. " +
+                                   "Tandem then connects by itself.");
     }
+
+    public static bool IsThisPhone(MdnsService service, string guid, string host) =>
+        service.Type == MdnsService.ConnectType && (service.BaseInstance == guid || service.Host == host);
 }

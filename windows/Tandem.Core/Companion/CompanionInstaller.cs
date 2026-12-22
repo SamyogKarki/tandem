@@ -15,7 +15,7 @@ public static partial class CompanionInstaller
 {
     public const string PackageName = "io.github.samyogkarki.tandem";
     /// <summary>versionName of the APK this build bundles; must match android/app/build.gradle.kts (a test checks).</summary>
-    public const string BundledVersion = "0.3.3";
+    public const string BundledVersion = "0.3.4";
     public const string ListenerComponent = PackageName + "/" + PackageName + ".NotificationBridgeService";
     private const string PairReceiver = PackageName + "/.PairReceiver";
     private const string PairAction = PackageName + ".PAIR";

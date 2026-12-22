@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using AdvancedSharpAdbClient;
+using AdvancedSharpAdbClient.Models;
 
 namespace Tandem.Core.Adb;
 
@@ -24,6 +25,15 @@ public sealed partial class AdbHost(ToolPaths tools)
     {
         var server = new AdbServer(Client);
         await server.StartServerAsync(Tools.AdbExe, restartServerIfNewer: false, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Everything adb knows about right now, online or not (see <see cref="AdbDeviceList"/>).</summary>
+    public async Task<IReadOnlyList<DeviceData>> GetDevicesAsync(CancellationToken ct = default)
+    {
+        using var socket = Client.CreateAdbSocket();
+        await socket.SendAdbRequestAsync("host:devices-l", ct).ConfigureAwait(false);
+        await socket.ReadAdbResponseAsync(ct).ConfigureAwait(false);
+        return AdbDeviceList.Parse(await socket.ReadStringAsync(ct).ConfigureAwait(false));
     }
 
     public async Task<AdbResult> RunAsync(IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct = default)
@@ -103,11 +113,12 @@ public sealed partial class AdbHost(ToolPaths tools)
     {
         foreach (var line in forwardList.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
+            // From the end: the serial itself can contain spaces ("adb-… (2)._adb-tls-connect._tcp").
             var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 3) continue;
-            var remote = parts[2];
+            if (parts.Length < 3) continue;
+            var remote = parts[^1];
             if (remote == "localabstract:tandem_companion" || remote.StartsWith("localabstract:scrcpy_", StringComparison.Ordinal))
-                yield return (parts[0], parts[1]);
+                yield return (string.Join(' ', parts[..^2]), parts[^2]);
         }
     }
 

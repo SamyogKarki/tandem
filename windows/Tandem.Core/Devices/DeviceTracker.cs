@@ -24,6 +24,10 @@ public sealed class DeviceTracker(AdbHost adb)
     public event Action<DeviceSnapshot>? Changed;
     public DeviceSnapshot Current => _current;
 
+    /// <summary>Why the phone list couldn't be read, for the log. Raised once until it works again.</summary>
+    public event Action<string>? Problem;
+    private string? _lastProblem;
+
     public async Task RunAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -31,14 +35,16 @@ public sealed class DeviceTracker(AdbHost adb)
             try
             {
                 await RefreshAsync(ct).ConfigureAwait(false);
+                _lastProblem = null;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 return;
             }
-            catch (Exception)
+            catch (Exception e)
             {
                 // adb server restarting or momentarily unreachable; try again next tick.
+                if (e.Message != _lastProblem) Problem?.Invoke(_lastProblem = e.Message);
                 Publish(DeviceSnapshot.Empty);
                 try { await adb.StartServerAsync(ct).ConfigureAwait(false); } catch (Exception) when (!ct.IsCancellationRequested) { }
             }
@@ -48,23 +54,28 @@ public sealed class DeviceTracker(AdbHost adb)
 
     public async Task RefreshAsync(CancellationToken ct = default)
     {
-        var devices = (await adb.Client.GetDevicesAsync(ct).ConfigureAwait(false)).ToList();
+        var devices = await adb.GetDevicesAsync(ct).ConfigureAwait(false);
         var phones = new List<PhoneConnection>();
         foreach (var d in devices.Where(d => d.State == DeviceState.Online && !d.IsEmpty))
         {
             if (!_infoCache.TryGetValue(d.Serial, out var info))
             {
-                info = await PhoneConnection.ReadInfoAsync(adb, d, ct).ConfigureAwait(false);
+                try
+                {
+                    info = await PhoneConnection.ReadInfoAsync(adb, d, ct).ConfigureAwait(false);
+                }
+                catch (Exception e) when (e is not OperationCanceledException && devices.Count > 1)
+                {
+                    // One device going away mid-question shouldn't hide the others.
+                    if (e.Message != _lastProblem) Problem?.Invoke(_lastProblem = $"{d.Serial}: {e.Message}");
+                    continue;
+                }
                 _infoCache[d.Serial] = info;
             }
             phones.Add(new PhoneConnection(adb, d, info));
         }
 
-        var deduped = phones
-            .GroupBy(p => p.Info.HardwareSerial)
-            .Select(g => g.OrderBy(p => p.Info.Transport == PhoneTransport.Usb ? 0 : 1).First())
-            .OrderBy(p => p.Info.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        var deduped = OnePerPhone(phones, _current.Phones);
 
         var snapshot = new DeviceSnapshot(
             deduped,
@@ -78,6 +89,20 @@ public sealed class DeviceTracker(AdbHost adb)
         if (!SameAs(_current, snapshot))
             Publish(snapshot);
     }
+
+    /// <summary>
+    /// adb can list one phone several times: over USB and Wi-Fi, or under two Wi-Fi names for a
+    /// while after a reconnect. Keep USB if there is one, otherwise the connection already in use:
+    /// switching would drop the mirror window, clipboard and notifications for nothing.
+    /// </summary>
+    public static IReadOnlyList<PhoneConnection> OnePerPhone(IEnumerable<PhoneConnection> connections, IReadOnlyList<PhoneConnection> current) =>
+        connections
+            .GroupBy(p => p.Info.HardwareSerial)
+            .Select(g => g.OrderBy(p => p.Info.Transport == PhoneTransport.Usb ? 0 : 1)
+                          .ThenBy(p => current.Any(c => c.Serial == p.Serial) ? 0 : 1)
+                          .First())
+            .OrderBy(p => p.Info.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
 
     private void Publish(DeviceSnapshot snapshot)
     {
