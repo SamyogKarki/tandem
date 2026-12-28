@@ -68,10 +68,13 @@ public sealed partial class AdbHost(ToolPaths tools)
         return new AdbResult(proc.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false));
     }
 
+    /// <summary>Phones on the network, from adb and from asking ourselves (see <see cref="DirectDiscovery"/>).</summary>
     public async Task<IReadOnlyList<MdnsService>> GetMdnsServicesAsync(CancellationToken ct = default)
     {
+        var direct = DirectDiscovery.FindAsync(TimeSpan.FromSeconds(1), ct);
         var r = await RunAsync(["mdns", "services"], TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
-        return MdnsService.ParseList(r.StdOut);
+        // Ours first: those answered just now, while adb also lists ones that are gone.
+        return (await direct.ConfigureAwait(false)).Concat(MdnsService.ParseList(r.StdOut)).DistinctBy(s => (s.Type, s.Endpoint)).ToList();
     }
 
     /// <summary>Returns the device guid (e.g. "adb-R58M123-AbCdEf") on success.</summary>

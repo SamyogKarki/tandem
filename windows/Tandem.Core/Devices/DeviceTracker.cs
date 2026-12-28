@@ -28,6 +28,14 @@ public sealed class DeviceTracker(AdbHost adb)
     public event Action<string>? Problem;
     private string? _lastProblem;
 
+    /// <summary>Hardware serials of the phones used with this PC: the ones to look for when they're missing.</summary>
+    public Func<IReadOnlyCollection<string>> KnownPhones { get; set; } = () => [];
+    /// <summary>A phone adb didn't find by itself was found and connected (its address), for the log.</summary>
+    public event Action<string>? FoundDirectly;
+    private DateTime _nextSearch = DateTime.UtcNow.AddSeconds(4); // adb usually manages by itself first
+    private DateTime _missingSince = DateTime.UtcNow;
+    private readonly Dictionary<string, DateTime> _tried = [];
+
     public async Task RunAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -36,6 +44,7 @@ public sealed class DeviceTracker(AdbHost adb)
             {
                 await RefreshAsync(ct).ConfigureAwait(false);
                 _lastProblem = null;
+                await SearchAsync(ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -103,6 +112,37 @@ public sealed class DeviceTracker(AdbHost adb)
                           .First())
             .OrderBy(p => p.Info.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+
+    /// <summary>
+    /// Looks for known phones that aren't connected, in case adb can't hear them. Only phones we know:
+    /// other devices on the network may offer adb too, and they're not ours to connect to.
+    /// </summary>
+    private async Task SearchAsync(CancellationToken ct)
+    {
+        var missing = KnownPhones().Except(_current.Phones.Select(p => p.Info.HardwareSerial)).ToList();
+        if (missing.Count == 0) { _missingSince = DateTime.UtcNow; return; }
+        if (DateTime.UtcNow < _nextSearch) return;
+        // Often at first, then now and then: a tablet can be away for weeks.
+        _nextSearch = DateTime.UtcNow.AddSeconds(DateTime.UtcNow - _missingSince < TimeSpan.FromMinutes(3) ? 5 : 20);
+
+        foreach (var service in await DirectDiscovery.FindAsync(TimeSpan.FromMilliseconds(900), ct).ConfigureAwait(false))
+        {
+            if (!missing.Any(service.IsPhone)) continue;
+            if (_tried.TryGetValue(service.Endpoint, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(30)) continue;
+            _tried[service.Endpoint] = DateTime.UtcNow;
+            try
+            {
+                await adb.ConnectAsync(service.Endpoint, ct).ConfigureAwait(false);
+                FoundDirectly?.Invoke(service.Endpoint);
+                await RefreshAsync(ct).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is AdbCommandException or TimeoutException)
+            {
+                // Forgotten pairing, or the port just changed. The next round has the new one.
+                Problem?.Invoke($"found {service.Endpoint} but couldn't connect: {e.Message}");
+            }
+        }
+    }
 
     private void Publish(DeviceSnapshot snapshot)
     {

@@ -65,6 +65,8 @@ public sealed class AppServices
             CrashLog.Info("startup: couldn't clean up old port forwards: " + e.Message);
         }
         Session.AdbReady = true;
+        Tracker.KnownPhones = () => Settings.Current.Phones.ToArray().Select(p => p.Serial).ToArray();
+        Tracker.FoundDirectly += endpoint => CrashLog.Info($"phones: adb didn't find {endpoint} by itself; connected it");
         Tracker.Problem += message => CrashLog.Info("phones: couldn't read the list: " + message);
         _ = Task.Run(() => Tracker.RunAsync(_cts.Token));
     }

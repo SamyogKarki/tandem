@@ -71,6 +71,7 @@ Windows PC                                            Android phone
   - **as a safety net,** the same check runs every 15 minutes.
 
   Tested on a Xiaomi Pad 7 (HyperOS 3): back on the PC 2 s after Wi-Fi returned, 7 s after Android switched it off with Wi-Fi still up, and 61 s after a restart (notifications and clipboard included). It can be switched off in the phone app.
+- **Finding phones:** adb listens for multicast mDNS answers, which some routers stop delivering, often after a restart. Then it never finds a phone. So while a known phone is missing, Tandem also asks on each network from an ordinary port, which makes devices answer directly (RFC 6762, 6.7), and runs `adb connect` with the address that answered (`DirectDiscovery`). It only connects to phones already used with this PC. Pairing uses both sources too.
 - **Phones that change their name:** after Wireless debugging goes off and on quickly, Android advertises the phone as `adb-<serial> (2)`, because the old name hasn't expired. Tandem reads adb's device and mDNS lists itself (`AdbDeviceList`, `MdnsService`), as AdvancedSharpAdbClient 3.6 throws on names with spaces. While both names are listed, it stays on the connection it's using.
 - **Windows notifications:** Windows App SDK 2.5.1's `AppNotificationManager` is broken in self-contained unpackaged apps ([WindowsAppSDK#6774](https://github.com/microsoft/WindowsAppSDK/issues/6774)). Tandem uses the Windows toast API directly instead:
   - a per-user AUMID registration;

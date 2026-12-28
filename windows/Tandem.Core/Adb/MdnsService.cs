@@ -14,6 +14,10 @@ public sealed partial record MdnsService(string Instance, string Type, string Ho
     /// </summary>
     public string BaseInstance => DuplicateSuffix().Replace(Instance, "");
 
+    /// <summary>Whether this is the Wireless debugging of the phone with this hardware serial ("adb-[serial]-[random]").</summary>
+    public bool IsPhone(string hardwareSerial) =>
+        Type == ConnectType && hardwareSerial.Length > 0 && Instance.StartsWith($"adb-{hardwareSerial}-", StringComparison.Ordinal);
+
     public string Endpoint => Host.Contains(':') ? $"[{Host}]:{Port}" : $"{Host}:{Port}";
 
     /// <summary>
