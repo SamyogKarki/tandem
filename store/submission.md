@@ -1,6 +1,6 @@
 # Microsoft Store submission
 
-What to paste where in Partner Center. The package comes from `tools\make-store-package.ps1`.
+What to paste where in Partner Center. `<VIDEO>` is the unlisted video for the testers; its link isn't kept in this public repository. The package comes from `tools\make-store-package.ps1`.
 
 The name in the Store is **Tandem Phone** ("Tandem" was taken; reserved on 28 December 2026, submit within three months). The app calls itself Tandem.
 
@@ -50,13 +50,17 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 
 **phoneLineTransportManagement**
 
-> Answering the phone's calls on the PC is a main feature of Tandem. When the user turns on "Phone calls" for a phone paired over Bluetooth, Tandem uses PhoneLineTransportDevice to become that phone's hands-free device, and PhoneCall to answer, decline, mute, hang up and move the sound between phone and PC. That API requires this capability; there is no alternative. It is off until the user turns it on, and turning it off unregisters it. Tandem doesn't record or store calls, names or numbers.
+The first request (28 December 2026) was denied under 10.6.3 "based on the information provided". Asking again needs new or expanded information and a support contact or developer website, hence `docs/calls-permission.md`. Keep this under 500 characters.
+
+> Core feature: answer your own phone's calls on the PC. Windows has one API for that, PhoneLineTransportDevice, and it needs this capability; without it, calls can't work at all. Off until the user turns it on, only for a phone they paired, unregistered when turned off. Nothing is recorded or stored. Same use as Phone Link and Sefirah (9PJV6D1JPG0H). Real call at 1:24: <VIDEO> Full details and support: https://github.com/SamyogKarki/tandem/blob/main/docs/calls-permission.md
 
 ## Notes for certification
 
 > Tandem works with the user's own Android phone, so testing needs one with Android 11 or newer on the same Wi-Fi as the PC. No account or login is needed.
 >
-> A video of the main features, filmed on real devices: https://youtu.be/HTbKXtIMCfE
+> A video of the main features, filmed on real devices: <VIDEO>
+>
+> NEW IN THIS SUBMISSION, about phoneLineTransportManagement (10.6.3): a full explanation of why Tandem needs it, how it is used, why no other API can do it, what protects the user, and how to test it: https://github.com/SamyogKarki/tandem/blob/main/docs/calls-permission.md A real call starts at 1:24 in the video. The package is unchanged.
 >
 > 1. Start Tandem, pick the phone's brand and follow the 3 steps (Developer options, Wireless debugging, scan the QR code). About 2 minutes.
 > 2. Mirroring, files and clipboard then work from the Phone page.
