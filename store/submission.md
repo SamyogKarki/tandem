@@ -12,6 +12,9 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 - **Privacy policy URL:** https://github.com/SamyogKarki/tandem/blob/main/docs/privacy.md
 - **Website / support:** https://github.com/SamyogKarki/tandem and .../issues
 - **Price:** free. **Markets:** all.
+- **Personal information:** yes (notifications, calls and files of the user's own phone), with the privacy policy URL.
+- **Product declarations:** untick "Windows can include this product's data in automatic backups to OneDrive": the app's data holds the keys to the phone, and Tandem promises no cloud.
+- **Store logo (1:1, 300 x 300):** `store\store-icon-300.png`
 
 ## Store listing (English)
 
@@ -37,7 +40,7 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 
 **Search terms:** android phone, phone mirroring, phone calls on pc, notifications, file transfer, clipboard sync, screen control
 
-**Screenshots** (PNG, 1366 x 768 or larger, at least 1, better 5 to 8, each with a caption): Phone page, call window, notifications with a reply, files, mirroring.
+**Screenshots:** `store\screenshots\1-phone.png` to `6-two-devices.png` (1860 x 1080), in that order, with the captions in `captions.txt`.
 
 ## Submission options: restricted capabilities
 
@@ -53,7 +56,7 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 
 > Tandem works with the user's own Android phone, so testing needs one with Android 11 or newer on the same Wi-Fi as the PC. No account or login is needed.
 >
-> A video of every feature, filmed on real devices: <LINK>
+> A video of the main features, filmed on real devices: https://youtu.be/HTbKXtIMCfE
 >
 > 1. Start Tandem, pick the phone's brand and follow the 3 steps (Developer options, Wireless debugging, scan the QR code). About 2 minutes.
 > 2. Mirroring, files and clipboard then work from the Phone page.

@@ -1,0 +1,8 @@
+Captions for the Microsoft Store screenshots, in this order (1860 x 1080 each)
+
+1-phone.png         Everything for your phone in one place.
+2-call.png          Answer your phone's calls on the PC.
+3-notification.png  Reply to phone notifications without picking up the phone.
+4-files.png         Browse your phone's files, and drag them in and out.
+5-mirroring.png     See your phone's screen, and use it with mouse and keyboard.
+6-two-devices.png   Switch between your phones and tablets.

@@ -99,3 +99,8 @@ foreach ($image in @{ Name = 'StoreLogo'; W = 100; H = 100; Icon = 100 }, @{ Nam
     $canvas.Save((Join-Path $store "$($image.Name).png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $canvas.Dispose()
 }
+
+# The "1:1 app tile icon" of the Store listing, uploaded in Partner Center (not part of the package).
+$listing = New-IconBitmap 300
+$listing.Save((Join-Path $root 'store\store-icon-300.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+$listing.Dispose()
