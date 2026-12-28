@@ -5,7 +5,7 @@ using Velopack.Sources;
 
 namespace Tandem.App.Services;
 
-public enum UpdateState { NotInstalled, Idle, Checking, UpToDate, Downloading, Ready, Failed }
+public enum UpdateState { NotInstalled, FromStore, Idle, Checking, UpToDate, Downloading, Ready, Failed }
 
 /// <summary>
 /// Keeps an installed Tandem up to date from GitHub Releases (Velopack). New versions download
@@ -25,6 +25,11 @@ public sealed partial class UpdateService : ObservableObject
     public UpdateService(DispatcherQueue ui)
     {
         _ui = ui;
+        if (AppIdentity.IsStore)
+        {
+            State = UpdateState.FromStore;
+            return;
+        }
         try
         {
             // TANDEM_UPDATE_SOURCE points at a local folder of releases, to try an update before publishing it.
@@ -71,6 +76,7 @@ public sealed partial class UpdateService : ObservableObject
     public string StatusText => State switch
     {
         UpdateState.NotInstalled => "Updates: this copy wasn't installed with the Tandem installer, so it doesn't update itself.",
+        UpdateState.FromStore => "Updates come from the Microsoft Store.",
         UpdateState.Checking => "Checking for updates…",
         UpdateState.UpToDate => "Tandem is up to date.",
         UpdateState.Downloading => "Downloading an update…",

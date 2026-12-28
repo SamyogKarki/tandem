@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Tandem.App.Services;
 using Windows.ApplicationModel;
 using Windows.Management.Deployment;
 
@@ -16,27 +17,22 @@ internal static class CallsPackage
     private static readonly Version Version = new(1, 0, 0, 0);
 
     /// <summary>Windows 11, and allowed to register the package.</summary>
-    public static bool IsSupported => Environment.OSVersion.Version.Build >= 22000 && IsDeveloperMode;
+    public static bool IsSupported => Environment.OSVersion.Version.Build >= 22000 && (AppIdentity.IsStore || IsDeveloperMode);
 
     private static bool IsDeveloperMode =>
         Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock",
             "AllowDevelopmentWithoutDevLicense", 0) is 1;
 
-    /// <summary>True in the call process: this Tandem.exe was started through the package.</summary>
-    public static bool IsThisProcess
-    {
-        get
-        {
-            var length = 0u;
-            if (GetCurrentPackageFullName(ref length, null) == AppModelErrorNoPackage || length == 0) return false;
-            var name = new char[length];
-            return GetCurrentPackageFullName(ref length, name) == 0 && new string(name).StartsWith(Name + "_", StringComparison.Ordinal);
-        }
-    }
-
     /// <summary>Registers the package for this copy of Tandem, unless it already is.</summary>
     public static async Task EnsureRegisteredAsync()
     {
+        if (AppIdentity.IsStore)
+        {
+            // Part of the Store package. But the version from GitHub may still have the phone's calls if it
+            // was used before; it registers itself again if it's ever started.
+            try { await RemoveAsync(); } catch (Exception) { /* then the user is told another app has them */ }
+            return;
+        }
         var manager = new PackageManager();
         var here = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
         if (Find(manager) is { } existing)
@@ -61,18 +57,13 @@ internal static class CallsPackage
     /// <summary>Starts the call process. Only a start through Windows' app activation gives it the identity.</summary>
     public static int Start(string arguments)
     {
-        var package = Find(new PackageManager()) ?? throw new InvalidOperationException("Tandem's calling part isn't registered.");
+        var package = AppIdentity.IsStore ? Package.Current : Find(new PackageManager()) ?? throw new InvalidOperationException("Tandem's calling part isn't registered.");
         var manager = (IApplicationActivationManager)new ApplicationActivationManager();
         Marshal.ThrowExceptionForHR(manager.ActivateApplication(package.Id.FamilyName + "!Calls", arguments, 0, out var pid));
         return pid;
     }
 
     private static Package? Find(PackageManager manager) => manager.FindPackagesForUser("", Name, Publisher).FirstOrDefault();
-
-    private const int AppModelErrorNoPackage = 15700;
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetCurrentPackageFullName(ref uint length, [Out] char[]? name);
 
     [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
     private class ApplicationActivationManager;

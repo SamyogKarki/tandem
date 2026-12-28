@@ -22,7 +22,8 @@ public sealed class AppSettings
     public bool ShowMessageText { get; set; } = true;
     /// <summary>Phones (hardware serials) where the user allowed HyperOS clipboard access; re-applied after the phone restarts.</summary>
     public List<string> ClipboardAllowedPhones { get; set; } = [];
-    public bool StartWithWindows { get; set; } = true;
+    /// <summary>The Store's rules: nothing starts by itself until the user says so.</summary>
+    public bool StartWithWindows { get; set; } = !AppIdentity.IsStore;
     /// <summary>Whether we've told the user that closing the window keeps Tandem in the tray.</summary>
     public bool TrayHintShown { get; set; }
     /// <summary>Phones that have connected to this PC, for the switcher.</summary>
@@ -63,7 +64,7 @@ public sealed class SettingsStore
 
     public SettingsStore()
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tandem");
+        var dir = AppIdentity.DataFolder;
         Directory.CreateDirectory(dir);
         _path = Path.Combine(dir, "settings.json");
         Current = Load();

@@ -19,8 +19,49 @@ public static class Program
     private static int Main(string[] args)
     {
         // Started through the calls package: this is the call process, not the app.
-        if (Calls.CallsPackage.IsThisProcess) return Calls.CallHost.Run(args);
+        if (AppIdentity.IsCallProcess) return Calls.CallHost.Run(args);
 
+        if (!AppIdentity.IsStore) SetUpInstalledCopy();
+        WinRT.ComWrappersSupport.InitializeComWrappers();
+
+        // The version from GitHub and the one from the Store can both be on a PC, but not run together:
+        // they'd take the phone's link from each other.
+        using var only = new Mutex(true, "SamyogKarki.Tandem.Running", out var first);
+        var main = AppInstance.FindOrRegisterForKey("Tandem.Main");
+        if (!main.IsCurrent)
+        {
+            var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
+            // Redirect off the STA thread; blocking on it here could deadlock.
+            Task.Run(() => main.RedirectActivationToAsync(activation).AsTask()).Wait();
+            return 0;
+        }
+        if (!first && !WaitForPrevious(only))
+        {
+            MessageBox(IntPtr.Zero, "The other version of Tandem is running. Quit it first: right-click its icon next to the clock and choose Quit Tandem.",
+                "Tandem", MbIconInformation);
+            return 0;
+        }
+
+        AppIdentity.MoveIn();
+        Application.Start(init =>
+        {
+            SynchronizationContext.SetSynchronizationContext(
+                new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
+            _ = new App();
+        });
+        return 0;
+    }
+
+    /// <summary>After an update or a quick restart, the Tandem before this one may still be closing.</summary>
+    private static bool WaitForPrevious(Mutex running)
+    {
+        try { return running.WaitOne(TimeSpan.FromSeconds(4)); }
+        catch (AbandonedMutexException) { return true; }
+    }
+
+    /// <summary>What the Store does by itself for its version.</summary>
+    private static void SetUpInstalledCopy()
+    {
         // First of all: when the installer starts Tandem to install, update or uninstall it, this
         // does that part and exits. It also finishes an update that downloaded last time.
         VelopackApp.Build()
@@ -30,25 +71,12 @@ public static class Program
 
         // Before any window exists: ties taskbar grouping, pinning and notifications to one identity.
         SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
-        WinRT.ComWrappersSupport.InitializeComWrappers();
-
-        var main = AppInstance.FindOrRegisterForKey("Tandem.Main");
-        if (!main.IsCurrent)
-        {
-            var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
-            // Redirect off the STA thread; blocking on it here could deadlock.
-            Task.Run(() => main.RedirectActivationToAsync(activation).AsTask()).Wait();
-            return 0;
-        }
-
-        Application.Start(init =>
-        {
-            SynchronizationContext.SetSynchronizationContext(
-                new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
-            _ = new App();
-        });
-        return 0;
     }
+
+    private const uint MbIconInformation = 0x40;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "MessageBoxW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int MessageBox(IntPtr owner, string text, string caption, uint type);
 
     [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, PreserveSig = false)]
     private static extern void SetCurrentProcessExplicitAppUserModelID(string appId);

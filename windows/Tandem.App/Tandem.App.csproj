@@ -62,7 +62,7 @@
     <None Include="$(ScrcpyVendorDir)disconnected.png" Link="tools\scrcpy\disconnected.png" CopyToOutputDirectory="PreserveNewest" Visible="false" />
     <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
     <!-- Identity for the call process (Calls\CallsPackage.cs); not a package manifest for this project -->
-    <None Remove="Calls\AppxManifest.xml" />
+    <None Remove="Calls\AppxManifest.xml;Store\**" />
     <None Include="Calls\AppxManifest.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CheckVendoredTools" BeforeTargets="BeforeBuild">

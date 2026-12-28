@@ -21,7 +21,7 @@ public sealed class ToastPresenter
     public const string ReplyInput = "reply";
     private const string Aumid = Program.AppUserModelId;
     private static readonly string CacheDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tandem", "images");
+        Path.Combine(AppIdentity.DataFolder, "images");
 
     private ToastNotifier? _notifier;
 
@@ -34,6 +34,13 @@ public sealed class ToastPresenter
         // Clicks and replies arrive through the COM activator (see ToastActivator).
         ToastActivator.Activated += (args, input) => Invoked?.Invoke(ParseArgs(args), new Dictionary<string, string>(input));
         ToastActivator.Register(Environment.ProcessPath!);
+        if (AppIdentity.IsStore)
+        {
+            // The package manifest says who we are and who handles clicks.
+            _notifier = ToastNotificationManager.CreateToastNotifier();
+            try { ToastNotificationManager.History.Clear(); } catch (Exception) { }
+            return;
+        }
         using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Classes\AppUserModelId\" + Aumid))
         {
             key.SetValue("DisplayName", "Tandem");
@@ -162,13 +169,23 @@ public sealed class ToastPresenter
     public void Remove(string key, string package)
     {
         if (_notifier is null) return;
-        try { ToastNotificationManager.History.Remove(IdFor(key), IdFor(package), Aumid); } catch (Exception) { }
+        try
+        {
+            if (AppIdentity.IsStore) ToastNotificationManager.History.Remove(IdFor(key), IdFor(package));
+            else ToastNotificationManager.History.Remove(IdFor(key), IdFor(package), Aumid);
+        }
+        catch (Exception) { }
     }
 
     public void RemoveAll()
     {
         if (_notifier is null) return;
-        try { ToastNotificationManager.History.Clear(Aumid); } catch (Exception) { }
+        try
+        {
+            if (AppIdentity.IsStore) ToastNotificationManager.History.Clear();
+            else ToastNotificationManager.History.Clear(Aumid);
+        }
+        catch (Exception) { }
     }
 
     private void ShowXml(XElement toastXml, string? tag, string? group)

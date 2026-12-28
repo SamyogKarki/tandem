@@ -26,7 +26,7 @@ Tandem isn't code-signed yet, so Windows may say "Windows protected your PC": cl
 | **Notifications page**: everything in the phone's notification shade, with reply, action buttons, dismiss, and Clear all. Turn off any app with one click, or pause pop-ups for an hour | ✅ (companion app) |
 | **Call alerts**: incoming calls ring on the PC with Answer and Decline. You talk on the phone. Calls ring even while pop-ups are paused. Try it with "Try a pretend call" in Settings | ✅ (companion app) |
 | **Reconnect by itself**: after the phone restarts or Wi-Fi drops, the phone switches Wireless debugging back on, on Wi-Fi where you've used Tandem. Switch it off yourself and it stays off | ✅ (companion app) |
-| Calls through the PC's mic and speakers (Bluetooth hands-free) | Next. Proven with a test app ([spikes/calls](spikes/calls)) |
+| **Calls through the PC**: answer in a small window and talk with the PC's microphone and speakers over Bluetooth, with mute, hang up and moving the call to the phone | ✅ on Windows 11, for now only in Developer Mode; for everyone with the coming Microsoft Store version |
 | Phone in File Explorer's sidebar | Later |
 
 ## How it works
@@ -96,6 +96,8 @@ The app is unpackaged and self-contained, so the output runs without the Windows
 
 **Releases** are built with [Velopack](https://velopack.io): `tools\make-release.ps1` publishes the app, packs `TandemSetup.exe` plus the update feed into `artifacts\releases`, and with `-Upload` creates a draft GitHub release (release notes come from `docs\release-notes\<version>.md`; the version from `Tandem.App.csproj`). Installed copies check GitHub Releases every few hours, download updates in the background (deltas are usually a few hundred KB), and finish on the next restart. Setting `TANDEM_UPDATE_SOURCE` to a local folder of releases lets an installed copy try an update before it's published.
 
+**The Microsoft Store version** is the same app in an MSIX package (`tools\make-store-package.ps1`, texts in `store\submission.md`). `AppIdentity.IsStore` marks what differs: data folder, notifications, start with Windows, updates and calls.
+
 **Testing against a real phone:** `Tandem.DeviceCheck` exercises the core library on whatever phone is connected. Its file test works only inside a temporary `Download/.tandem-check-*` folder and deletes it afterwards.
 
 ```powershell
@@ -136,6 +138,10 @@ tools/                      vendor fetch, companion build, icon generator
 ## Credits
 
 [scrcpy](https://github.com/Genymobile/scrcpy) and adb (Apache 2.0), [AdvancedSharpAdbClient](https://github.com/SharpAdb/AdvancedSharpAdbClient) (Apache 2.0), [QRCoder](https://github.com/codebude/QRCoder) (MIT), [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT).
+
+## Privacy
+
+Phone and PC talk directly; there is no account and no server. See the [privacy policy](docs/privacy.md). Third-party software is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## License
 

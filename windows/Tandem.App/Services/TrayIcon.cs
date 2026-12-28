@@ -198,10 +198,30 @@ internal static class StartupRegistration
 
     public static void Apply(bool enabled)
     {
+        if (AppIdentity.IsStore)
+        {
+            _ = ApplyTaskAsync(enabled);
+            return;
+        }
         using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled)
             key.SetValue(ValueName, $"\"{Environment.ProcessPath}\" {BackgroundArg}");
         else if (key.GetValue(ValueName) is not null)
             key.DeleteValue(ValueName);
+    }
+
+    /// <summary>The Store version's own way. If the user switched it off in Task Manager, Windows keeps it off.</summary>
+    private static async Task ApplyTaskAsync(bool enabled)
+    {
+        try
+        {
+            var task = await Windows.ApplicationModel.StartupTask.GetAsync("TandemStartup");
+            if (enabled) await task.RequestEnableAsync();
+            else task.Disable();
+        }
+        catch (Exception e)
+        {
+            CrashLog.Write("Startup", e, "Couldn't change starting with Windows");
+        }
     }
 }

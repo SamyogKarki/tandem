@@ -84,3 +84,18 @@ foreach ($png in $pngs) { $w.Write($png) }
 $w.Flush()
 [System.IO.File]::WriteAllBytes((Join-Path $assets 'tandem.ico'), $out.ToArray())
 Write-Host "Wrote tandem.ico, tandem-32.png and tandem-256.png to $assets"
+
+# Microsoft Store: the icon at the sizes its manifest names (Store\AppxManifest.xml), drawn at 2x
+# because Windows scales down better than up.
+$store = Join-Path (Split-Path -Parent $assets) 'Store\Images'
+New-Item -ItemType Directory -Force $store | Out-Null
+foreach ($image in @{ Name = 'StoreLogo'; W = 100; H = 100; Icon = 100 }, @{ Name = 'Square44x44Logo'; W = 88; H = 88; Icon = 88 },
+                   @{ Name = 'Square150x150Logo'; W = 300; H = 300; Icon = 200 }, @{ Name = 'Wide310x150Logo'; W = 620; H = 300; Icon = 200 }) {
+    $canvas = New-Object System.Drawing.Bitmap $image.W, $image.H, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $icon = New-IconBitmap $image.Icon
+    $g = [System.Drawing.Graphics]::FromImage($canvas)
+    $g.DrawImageUnscaled($icon, [int](($image.W - $image.Icon) / 2), [int](($image.H - $image.Icon) / 2))
+    $g.Dispose(); $icon.Dispose()
+    $canvas.Save((Join-Path $store "$($image.Name).png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $canvas.Dispose()
+}

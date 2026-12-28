@@ -35,8 +35,11 @@ public sealed class ToastActivator : ToastActivator.INotificationActivationCallb
     /// <summary>Registers the class for this user (so Windows can start Tandem for a click) and for this process.</summary>
     public static void Register(string exePath)
     {
-        using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey($@"Software\Classes\CLSID\{{{Clsid}}}\LocalServer32"))
+        if (!AppIdentity.IsStore) // there the package manifest does this
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey($@"Software\Classes\CLSID\{{{Clsid}}}\LocalServer32");
             key.SetValue(null, $"\"{exePath}\" {LaunchArg}");
+        }
 
         if (_cookie != 0) return;
         var clsid = new Guid(Clsid);

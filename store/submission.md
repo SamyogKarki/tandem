@@ -1,0 +1,67 @@
+# Microsoft Store submission
+
+What to paste where in Partner Center. The package comes from `tools\make-store-package.ps1`.
+
+## Properties
+
+- **Category:** Utilities & tools
+- **Privacy policy URL:** https://github.com/SamyogKarki/tandem/blob/main/docs/privacy.md
+- **Website / support:** https://github.com/SamyogKarki/tandem and .../issues
+- **Price:** free. **Markets:** all.
+
+## Store listing (English)
+
+**Description**
+
+> Tandem needs an Android phone or tablet with Android 11 or newer, on the same Wi-Fi as your PC. A guide shows how to connect it, step by step for your phone's brand. For notifications, Tandem installs its own small companion app on the phone, after asking you.
+>
+> Use your Android phone from your PC:
+>
+> • Answer calls on the PC and talk through its microphone and speakers.
+> • See your phone's notifications, and reply right from them.
+> • Show the phone's screen on the PC and control it with mouse and keyboard.
+> • Browse the phone's files, and drag them in and out.
+> • Copy on one device, paste on the other.
+> • Switch between several phones and tablets.
+>
+> Private by design: phone and PC talk directly to each other. No account, no cloud, no ads, no tracking. Tandem is free and open source.
+>
+> Calls need Windows 11 and a phone paired with the PC over Bluetooth.
+> Android is a trademark of Google LLC. Tandem isn't affiliated with Google, Microsoft or any phone maker.
+
+**Short description:** Calls, notifications, files, clipboard and screen of your Android phone, on your PC.
+
+**Search terms:** android phone, phone mirroring, phone calls on pc, notifications, file transfer, clipboard sync, screen control
+
+**Screenshots** (at least 1, better 5): Phone page, call window, notifications with a reply, files, mirroring.
+
+## Submission options: restricted capabilities
+
+**runFullTrust**
+
+> Tandem is a desktop app (WinUI 3, .NET). It runs Google's adb and the open-source scrcpy as separate programs to reach the user's own phone over Android's Wireless debugging, shows an icon in the notification area, and moves files between the phone and folders the user picks. None of this is possible in the app container.
+
+**phoneLineTransportManagement**
+
+> Answering the phone's calls on the PC is one of Tandem's main features. When the user turns on "Phone calls" for a phone they have paired over Bluetooth, Tandem uses PhoneLineTransportDevice (RequestAccessAsync, RegisterApp, ConnectAsync) to become that phone's hands-free device, and PhoneCall to answer, decline, mute, hang up and move the sound between phone and PC. The capability is required by that API, and there is no other one for this. It is off until the user turns it on. Turning it off or quitting Tandem calls UnregisterApp. Tandem doesn't record or store calls, names or numbers.
+
+## Notes for certification
+
+> Tandem works with the user's own Android phone, so testing needs one with Android 11 or newer on the same Wi-Fi as the PC. No account or login is needed.
+>
+> A video of every feature, filmed on real devices: <LINK>
+>
+> 1. Start Tandem, pick the phone's brand and follow the 3 steps (Developer options, Wireless debugging, scan the QR code). About 2 minutes.
+> 2. Mirroring, files and clipboard then work from the Phone page.
+> 3. Notifications: "Set up" next to Phone notifications installs our own companion app (source: android/ in our repository) on the phone, after a dialog that explains it. "Send a test notification" shows the result.
+> 4. Calls (Windows 11): pair the phone in Windows' Bluetooth settings, turn on "Phone calls" at the bottom of the Phone page, and call the phone. If the phone is linked in Phone Link, remove it there first: Windows gives a phone's calls to one app at a time. Build 26300.10248 to 26300.10252 has a Windows bug that stops all Bluetooth calls (fixed by KB5143899).
+>
+> Without a phone, the app shows its setup guide.
+> Uninstalling removes everything on the PC. The companion app is uninstalled on the phone like any other app.
+> Source code: https://github.com/SamyogKarki/tandem
+
+## Before each submission
+
+- `store\identity.json` has the values from Partner Center → Product identity.
+- The version is higher than the last one in the Store.
+- Install the package with `-Register` and try it: connect, a pretend call, a reply, start with Windows.

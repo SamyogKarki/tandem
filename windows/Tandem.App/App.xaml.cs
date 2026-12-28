@@ -57,7 +57,8 @@ public partial class App : Application
         AppInstance.GetCurrent().Activated += (_, _) => _window.DispatcherQueue.TryEnqueue(ShowWindow);
 
         var commandLine = Environment.GetCommandLineArgs();
-        var startHidden = commandLine.Contains(StartupRegistration.BackgroundArg) || commandLine.Contains(ToastActivator.LaunchArg);
+        var startHidden = commandLine.Contains(StartupRegistration.BackgroundArg) || commandLine.Contains(ToastActivator.LaunchArg) ||
+                          (AppIdentity.IsStore && AppInstance.GetCurrent().GetActivatedEventArgs().Kind == ExtendedActivationKind.StartupTask);
         if (_services is not null)
         {
             _services.Toasts.Register();

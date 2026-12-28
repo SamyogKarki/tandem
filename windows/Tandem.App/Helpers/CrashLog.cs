@@ -10,7 +10,7 @@ internal static class CrashLog
     private static readonly Lock Gate = new();
 
     public static string Directory { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tandem", "logs");
+        Path.Combine(Services.AppIdentity.DataFolder, "logs");
 
     public static void Write(string source, Exception? exception, string? message = null) =>
         Append("errors.log", $"{source}: {message}\n{exception}\n");

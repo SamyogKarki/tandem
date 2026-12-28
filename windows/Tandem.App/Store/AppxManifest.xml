@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tandem for the Microsoft Store. tools\make-store-package.ps1 fills in the {…} parts; the name and
+     publisher come from Partner Center. The Store signs the package. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap13="http://schemas.microsoft.com/appx/manifest/uap/windows10/13"
+         xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap13 com desktop rescap">
+  <Identity Name="{IdentityName}" Publisher="{Publisher}" Version="{Version}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>{DisplayName}</DisplayName>
+    <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
+    <Logo>Store\Images\StoreLogo.png</Logo>
+  </Properties>
+  <Resources><Resource Language="en-us" /></Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Applications>
+    <Application Id="Tandem" Executable="Tandem.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="{DisplayName}" Description="Your Android phone on your Windows PC" BackgroundColor="transparent"
+                          Square150x150Logo="Store\Images\Square150x150Logo.png" Square44x44Logo="Store\Images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Store\Images\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Clicks and replies on Tandem's notifications (Services\ToastActivator.cs) -->
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="5B2E8C1A-7F4D-4E63-A9B0-3D6C1E8F2A47" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="Tandem.exe" Arguments="-ToastActivated" DisplayName="Tandem notifications">
+              <com:Class Id="5B2E8C1A-7F4D-4E63-A9B0-3D6C1E8F2A47" DisplayName="Tandem notifications" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <!-- Off until the user turns it on in Settings -->
+        <desktop:Extension Category="windows.startupTask" Executable="Tandem.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="TandemStartup" Enabled="false" DisplayName="Tandem" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+    <!-- The call process (Calls\CallHost.cs): only this one takes calls. -->
+    <Application Id="Calls" Executable="Tandem.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements AppListEntry="none" DisplayName="Tandem calls" Description="Your phone's calls on this PC" BackgroundColor="transparent"
+                          Square150x150Logo="Store\Images\Square150x150Logo.png" Square44x44Logo="Store\Images\Square44x44Logo.png" />
+      <Extensions>
+        <uap13:Extension Category="windows.phoneCallActivation" />
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="privateNetworkClientServer" />
+    <uap:Capability Name="phoneCall" />
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="phoneLineTransportManagement" />
+    <DeviceCapability Name="bluetooth" />
+    <DeviceCapability Name="microphone" />
+  </Capabilities>
+</Package>

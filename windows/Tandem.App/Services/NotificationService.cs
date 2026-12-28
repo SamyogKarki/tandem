@@ -18,7 +18,7 @@ public enum NotificationsState { NoPhone, Unavailable, NotSetUp, SettingUp, Conn
 public sealed partial class NotificationService : ObservableObject
 {
     private static readonly string IconDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tandem", "icons");
+        Path.Combine(AppIdentity.DataFolder, "icons");
 
     private readonly PhoneSession _session;
     private readonly SettingsStore _settings;
@@ -26,7 +26,7 @@ public sealed partial class NotificationService : ObservableObject
     private readonly ToastPresenter _toasts;
     private readonly MirrorService _mirror;
     private readonly DispatcherQueue _ui;
-    private readonly CompanionSecrets _secrets = new();
+    private readonly CompanionSecrets _secrets = new(AppIdentity.DataFolder);
     /// <summary>Toast id → phone notification, so clicks and replies can find their way back.</summary>
     private readonly Dictionary<string, PhoneNotification> _shown = [];
     private CompanionConnection? _link;
