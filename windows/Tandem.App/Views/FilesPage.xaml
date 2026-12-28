@@ -47,7 +47,7 @@
             <!-- No x:Bind item template here: BreadcrumbBar hands its "…" overflow item a null
                  item, which a typed template can't handle. The default template shows ToString(). -->
             <BreadcrumbBar Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0"
-                           ItemsSource="{x:Bind Vm.Crumbs}" ItemClicked="Crumb_Clicked" />
+                           ItemsSource="{x:Bind Vm.Crumbs, Mode=OneWay}" ItemClicked="Crumb_Clicked" />
 
             <CommandBar Grid.Column="2" Background="Transparent" DefaultLabelPosition="Right" IsDynamicOverflowEnabled="True">
                 <AppBarButton Label="New folder" Click="NewFolder_Click">

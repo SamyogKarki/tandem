@@ -37,7 +37,12 @@ public sealed partial class FilesPage : Page
         _ = Vm.AttachAsync();
     }
 
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => Transfers.UploadFinished -= OnUploadFinished;
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        Transfers.UploadFinished -= OnUploadFinished;
+        // The next visit gets a new page; this one must not react to anything anymore.
+        Bindings.StopTracking();
+    }
 
     private void OnUploadFinished(string remoteDir)
     {

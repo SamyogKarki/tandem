@@ -62,10 +62,18 @@ public sealed partial class FilesViewModel : ObservableObject
     }
 
     public ObservableCollection<FileItem> Items { get; } = [];
-    public ObservableCollection<Crumb> Crumbs { get; } = [];
     public ObservableCollection<Place> Places { get; } = [];
 
     public PhoneFileSystem? FileSystem { get; private set; }
+
+    /// <summary>
+    /// The path bar. Every folder gets a new list; a list the bar already has is never changed. The bars
+    /// of pages the user left would still listen to it, and once .NET has cleaned up such a page, every
+    /// change throws "Unspecified error" (github.com/microsoft/microsoft-ui-xaml/issues/12488).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FolderName))]
+    public partial IReadOnlyList<Crumb> Crumbs { get; private set; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanGoUp), nameof(FolderName))]
@@ -174,7 +182,7 @@ public sealed partial class FilesViewModel : ObservableObject
         var cts = _loadCts = new CancellationTokenSource();
 
         CurrentPath = path;
-        BuildCrumbs(path);
+        ShowPath(path);
         IsLoading = true;
         Error = null;
         try
@@ -223,20 +231,33 @@ public sealed partial class FilesViewModel : ObservableObject
         Count = Items.Count;
     }
 
-    private void BuildCrumbs(string path)
+    /// <summary>The path bar only shows where we are: if it fails, the folder opens all the same.</summary>
+    private void ShowPath(string path)
     {
-        Crumbs.Clear();
+        try
+        {
+            Crumbs = CrumbsFor(path);
+        }
+        catch (Exception e)
+        {
+            CrashLog.Write("Path bar", e);
+        }
+    }
+
+    private List<Crumb> CrumbsFor(string path)
+    {
+        var crumbs = new List<Crumb>();
         var volume = _volumes.Where(v => path == v.Path || path.StartsWith(v.Path + "/", StringComparison.Ordinal))
                              .OrderByDescending(v => v.Path.Length)
                              .FirstOrDefault();
         if (volume.Path is null)
         {
-            Crumbs.Add(new Crumb("/", "/"));
+            crumbs.Add(new Crumb("/", "/"));
             volume = ("/", "/");
         }
         else
         {
-            Crumbs.Add(new Crumb(volume.Name, volume.Path));
+            crumbs.Add(new Crumb(volume.Name, volume.Path));
         }
 
         var rest = path.Length > volume.Path.Length ? path[volume.Path.Length..].Trim('/') : "";
@@ -244,8 +265,8 @@ public sealed partial class FilesViewModel : ObservableObject
         foreach (var segment in rest.Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
             current = RemotePath.Combine(current, segment);
-            Crumbs.Add(new Crumb(segment, current));
+            crumbs.Add(new Crumb(segment, current));
         }
-        OnPropertyChanged(nameof(FolderName));
+        return crumbs;
     }
 }
