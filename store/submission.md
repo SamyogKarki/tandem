@@ -50,7 +50,7 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 
 **phoneLineTransportManagement**
 
-> Answering the phone's calls on the PC is one of Tandem's main features. When the user turns on "Phone calls" for a phone they have paired over Bluetooth, Tandem uses PhoneLineTransportDevice (RequestAccessAsync, RegisterApp, ConnectAsync) to become that phone's hands-free device, and PhoneCall to answer, decline, mute, hang up and move the sound between phone and PC. The capability is required by that API, and there is no other one for this. It is off until the user turns it on. Turning it off or quitting Tandem calls UnregisterApp. Tandem doesn't record or store calls, names or numbers.
+> Answering the phone's calls on the PC is a main feature of Tandem. When the user turns on "Phone calls" for a phone paired over Bluetooth, Tandem uses PhoneLineTransportDevice to become that phone's hands-free device, and PhoneCall to answer, decline, mute, hang up and move the sound between phone and PC. That API requires this capability; there is no alternative. It is off until the user turns it on, and turning it off unregisters it. Tandem doesn't record or store calls, names or numbers.
 
 ## Notes for certification
 
@@ -64,7 +64,7 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 > 4. Calls (Windows 11): pair the phone in Windows' Bluetooth settings, turn on "Phone calls" at the bottom of the Phone page, and call the phone. If the phone is linked in Phone Link, remove it there first: Windows gives a phone's calls to one app at a time. Build 26300.10248 to 26300.10252 has a Windows bug that stops all Bluetooth calls (fixed by KB5143899).
 >
 > Without a phone, the app shows its setup guide.
-> Uninstalling removes everything on the PC. The companion app is uninstalled on the phone like any other app.
+> Uninstalling removes the app and its settings. Only adb's own key file stays in the user's .android folder, as with every adb installation. The companion app is uninstalled on the phone like any other app.
 > Source code: https://github.com/SamyogKarki/tandem
 
 ## Before each submission

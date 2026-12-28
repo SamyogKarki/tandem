@@ -26,7 +26,7 @@ The version from the Microsoft Store doesn't use the internet; the Store updates
 ## Your choices
 
 - Notifications, clipboard and calls can each be switched off in Tandem.
-- **On the PC:** uninstall Tandem in Settings → Apps. For the version from GitHub, also delete the folder `%LOCALAPPDATA%\Tandem`.
+- **On the PC:** uninstall Tandem in Settings → Apps. For the version from GitHub, also delete the folder `%LOCALAPPDATA%\Tandem`. Google's connection tool (adb) keeps its key in `%USERPROFILE%\.android`; delete `adbkey` and `adbkey.pub` there too, unless you use other Android developer tools on this PC.
 - **On the phone:** uninstall the "Tandem" app, and remove the PC under Developer options → Wireless debugging.
 
 ## Questions
