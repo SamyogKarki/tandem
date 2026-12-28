@@ -2,6 +2,10 @@
 
 What to paste where in Partner Center. The package comes from `tools\make-store-package.ps1`.
 
+The name in the Store is **Tandem Phone** ("Tandem" was taken; reserved on 28 December 2026, submit within three months). The app calls itself Tandem.
+
+The Store refuses versions that start with 0, and the package's PublisherDisplayName has to be the one on the Product identity page (`store\identity.json`).
+
 ## Properties
 
 - **Category:** Utilities & tools
@@ -33,7 +37,7 @@ What to paste where in Partner Center. The package comes from `tools\make-store-
 
 **Search terms:** android phone, phone mirroring, phone calls on pc, notifications, file transfer, clipboard sync, screen control
 
-**Screenshots** (at least 1, better 5): Phone page, call window, notifications with a reply, files, mirroring.
+**Screenshots** (PNG, 1366 x 768 or larger, at least 1, better 5 to 8, each with a caption): Phone page, call window, notifications with a reply, files, mirroring.
 
 ## Submission options: restricted capabilities
 
