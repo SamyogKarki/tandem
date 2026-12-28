@@ -1,4 +1,3 @@
-using System.IO.Pipes;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Dispatching;
@@ -21,6 +20,7 @@ public sealed partial class CallService : ObservableObject
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly HashSet<string> _announced = [];
     private StreamWriter? _host;
+    private Stream? _pipe;
     private int _generation;
     private int _failures;
 
@@ -49,6 +49,7 @@ public sealed partial class CallService : ObservableObject
     public partial string? Problem { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
     public partial IReadOnlyList<CallPhone> Phones { get; private set; } = [];
 
     /// <summary>False while a Bluetooth headset is connected to the PC: Windows can't play calls here then.</summary>
@@ -114,10 +115,11 @@ public sealed partial class CallService : ObservableObject
     public async Task StopAsync()
     {
         _generation++;
-        var host = _host;
+        var pipe = _pipe;
         _host = null;
-        if (host is null) return;
-        try { await host.DisposeAsync(); } catch (IOException) { }
+        _pipe = null;
+        // The pipe, not the writer: closing the writer fails while a message is still on its way.
+        if (pipe is not null) await pipe.DisposeAsync();
     }
 
     public void UsePhone(CallPhone phone)
@@ -144,19 +146,22 @@ public sealed partial class CallService : ObservableObject
             await CallsPackage.EnsureRegisteredAsync();
             if (generation != _generation) return;
             var name = "tandem-calls-" + Guid.NewGuid().ToString("N");
-            await using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            await using var pipe = CallPipe.CreateServer(name);
             CallsPackage.Start($"{CallHost.Arg} {name}");
             using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
                 await pipe.WaitForConnectionAsync(timeout.Token);
             if (generation != _generation) return;
 
+            _pipe = pipe;
             _host = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true };
             State = CallsState.Connecting;
-            if (_settings.Current.CallsPhone is { } phone) await SendAsync(new ToCallHost(CallCommand.Use, phone));
+            // Never wait for a message to arrive before reading: the call process speaks first too.
+            if (_settings.Current.CallsPhone is { } phone) _ = SendAsync(new ToCallHost(CallCommand.Use, phone));
             using var reader = new StreamReader(pipe, Encoding.UTF8);
-            while (await reader.ReadLineAsync() is { } line)
+            using var silence = new CancellationTokenSource(CallPipe.FirstWordLimit);
+            while (await reader.ReadLineAsync(silence.Token) is { } line)
             {
+                silence.CancelAfter(Timeout.InfiniteTimeSpan); // it's alive; from here on it only speaks when something changes
                 if (generation != _generation) return;
                 if (CallProtocol.Read<FromCallHost>(line) is { } message) Handle(message);
             }
@@ -166,6 +171,7 @@ public sealed partial class CallService : ObservableObject
         {
             if (generation != _generation) return;
             _host = null;
+            _pipe = null;
             CrashLog.Info("calls: " + (e is OperationCanceledException ? "the call process didn't answer" : e.Message));
             _announced.Clear();
             if (++_failures >= 5)
@@ -242,10 +248,9 @@ public sealed partial class CallService : ObservableObject
 
     private async Task SendAsync(ToCallHost message)
     {
-        if (_host is not { } host) return;
         await _writeLock.WaitAsync();
-        try { await host.WriteLineAsync(CallProtocol.Write(message)); }
-        catch (Exception e) when (e is IOException or ObjectDisposedException) { /* RunAsync notices and restarts it */ }
+        try { if (_host is { } host) await host.WriteLineAsync(CallProtocol.Write(message)); }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException) { /* RunAsync notices and restarts it */ }
         finally { _writeLock.Release(); }
     }
 

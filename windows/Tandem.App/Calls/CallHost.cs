@@ -1,4 +1,3 @@
-using System.IO.Pipes;
 using System.Text;
 using Tandem.Core.Calls;
 using Windows.ApplicationModel.Calls;
@@ -26,6 +25,10 @@ internal sealed class CallHost
     private string? _phoneId;
     private PhoneLineTransportDevice? _device;
     private CallLink _link = CallLink.Off;
+    private BluetoothDevice? _bluetooth;
+    private int _failedConnects;
+    /// <summary>The phone just connected or disconnected, or Tandem picked another one: look right away.</summary>
+    private volatile bool _lookNow;
     private readonly Dictionary<Guid, PhoneLine> _lines = [];
 
     private CallHost(Stream pipe) => _out = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true };
@@ -48,22 +51,31 @@ internal sealed class CallHost
 
     private static async Task RunAsync(string pipeName)
     {
-        await using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        await using var pipe = CallPipe.CreateClient(pipeName);
         await pipe.ConnectAsync(10_000);
         var host = new CallHost(pipe);
         using var stop = new CancellationTokenSource();
-        var watch = host.WatchAsync(stop.Token);
+        // On its own thread, so that whatever it waits for, Tandem's messages are still read.
+        var watch = Task.Run(() => host.WatchAsync(stop.Token));
+        var listen = host.ListenAsync(pipe);
+        // Without the watch nothing works, so if it breaks, end: Tandem then starts a new call process.
+        await Task.WhenAny(listen, watch);
+        if (watch.IsFaulted) host.Send(new FromCallHost(Error: "watching the phone: " + watch.Exception.GetBaseException().Message.Trim()));
+        stop.Cancel();
+        try { await watch; } catch (Exception) { /* cancelled, or reported above */ }
+        await host.ReleaseAsync();
+    }
+
+    private async Task ListenAsync(Stream pipe)
+    {
         using var reader = new StreamReader(pipe, Encoding.UTF8);
         try
         {
             while (await reader.ReadLineAsync() is { } line)
                 if (CallProtocol.Read<ToCallHost>(line) is { } message)
-                    await host.HandleAsync(message);
+                    await HandleAsync(message);
         }
-        catch (IOException) { /* Tandem is gone */ }
-        stop.Cancel();
-        try { await watch; } catch (OperationCanceledException) { }
-        await host.ReleaseAsync();
+        catch (Exception e) when (e is IOException or ObjectDisposedException) { /* Tandem is gone */ }
     }
 
     private void Send(FromCallHost message)
@@ -90,6 +102,8 @@ internal sealed class CallHost
             {
                 if (_phoneId != message.Id) await ReleaseAsync();
                 _phoneId = message.Id;
+                _failedConnects = 0;
+                _lookNow = true;
                 return;
             }
             if (message.Command == CallCommand.Release)
@@ -148,13 +162,16 @@ internal sealed class CallHost
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
-                if (DateTime.UtcNow >= nextLinkCheck)
+                if (_lookNow || DateTime.UtcNow >= nextLinkCheck)
                 {
+                    _lookNow = false;
                     var now = await FindPhonesAsync();
                     if (first || !now.SequenceEqual(phones)) Send(new FromCallHost(Phones: phones = now));
                     first = false;
                     await CheckLinkAsync(now);
-                    nextLinkCheck = DateTime.UtcNow.AddSeconds(_link == CallLink.Ready ? 5 : 4);
+                    // A phone that's away is tried less and less often, up to once a minute. When it comes
+                    // back by itself, _lookNow makes this immediate.
+                    nextLinkCheck = DateTime.UtcNow.AddSeconds(_link == CallLink.Unreachable ? Math.Min(60, 4 << Math.Min(_failedConnects, 4)) : 5);
                 }
                 await FindCallsAsync();
                 bool busy;
@@ -187,13 +204,27 @@ internal sealed class CallHost
         catch (Exception) { /* it went away again */ }
     }
 
-    /// <summary>The phone's hands-free connection is up: then, and only then, its line can dial.</summary>
-    private async Task<bool> IsUpAsync()
+    /// <summary>
+    /// Whether the phone is connected over Bluetooth. (Its PhoneLine can't tell: CanDial stays true even
+    /// when the phone's Bluetooth is off.)
+    /// </summary>
+    private async Task<bool> IsConnectedAsync(CallPhone phone)
     {
-        List<Guid> ids;
-        lock (_lines) ids = [.. _lines.Keys];
-        foreach (var id in ids) await KeepLineAsync(id);
-        lock (_lines) return _lines.Values.Any(l => l.Transport == PhoneLineTransport.Bluetooth && l.TransportDeviceId == _phoneId && l.CanDial);
+        if (phone.Address is not { } address) return true; // can't tell
+        if (_bluetooth is null)
+        {
+            _bluetooth = await BluetoothDevice.FromBluetoothAddressAsync(Convert.ToUInt64(address.Replace(":", ""), 16));
+            if (_bluetooth is null) return true;
+            _bluetooth.ConnectionStatusChanged += (_, _) => _lookNow = true;
+        }
+        return _bluetooth.ConnectionStatus == BluetoothConnectionStatus.Connected;
+    }
+
+    private void ForgetPhone()
+    {
+        _device = null;
+        _bluetooth?.Dispose();
+        _bluetooth = null;
     }
 
     private async Task CheckLinkAsync(IReadOnlyList<CallPhone> phones)
@@ -202,25 +233,29 @@ internal sealed class CallHost
         try
         {
             if (_phoneId is not { } id) { SetLink(CallLink.Off); return; }
-            if (phones.All(p => p.Id != id)) { _device = null; SetLink(CallLink.NotPaired); return; }
+            if (phones.FirstOrDefault(p => p.Id == id) is not { } phone) { ForgetPhone(); SetLink(CallLink.NotPaired); return; }
             if (_device?.DeviceId != id)
             {
+                ForgetPhone();
                 _device = PhoneLineTransportDevice.FromId(id);
                 _device.AudioRoutingStatusChanged += (d, _) => SendRouting(d);
             }
             // Pairing the phone again silently clears the registration, so look every time.
-            if (_link == CallLink.Ready && _device.IsRegistered() && await IsUpAsync()) return;
+            var connected = await IsConnectedAsync(phone);
+            if (_link == CallLink.Ready && _device.IsRegistered() && connected) return;
 
             if (_link is CallLink.Off or CallLink.Ready or CallLink.NotPaired) SetLink(CallLink.Connecting);
             if (await _device.RequestAccessAsync() != DeviceAccessStatus.Allowed) { SetLink(CallLink.TakenByAnotherApp); return; }
             if (!_device.IsRegistered()) _device.RegisterApp();
             if (!_device.IsRegistered()) { SetLink(CallLink.TakenByAnotherApp); return; }
-            if (!await _device.ConnectAsync()) { SetLink(CallLink.Unreachable); return; }
+            if (!await _device.ConnectAsync()) { _failedConnects++; SetLink(CallLink.Unreachable); return; }
+            _failedConnects = 0;
             SetLink(CallLink.Ready);
             SendRouting(_device);
         }
         catch (Exception e)
         {
+            _failedConnects++;
             Send(new FromCallHost(Error: "connect: " + e.Message.Trim()));
             SetLink(CallLink.Unreachable);
         }
@@ -240,7 +275,7 @@ internal sealed class CallHost
         try
         {
             if (_device is not { } device) return;
-            _device = null;
+            ForgetPhone();
             if (await device.RequestAccessAsync() == DeviceAccessStatus.Allowed && device.IsRegistered()) device.UnregisterApp();
             SetLink(CallLink.Off);
         }

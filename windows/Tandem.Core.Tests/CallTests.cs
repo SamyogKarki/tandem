@@ -17,6 +17,26 @@ public class CallTests
         Assert.Equal("Galaxy A04e", CallProtocol.Read<FromCallHost>(CallProtocol.Write(new FromCallHost(Phones: [new CallPhone("id", "Galaxy A04e", "0011aabbccdd")])))!.Phones![0].Name);
     }
 
+    /// <summary>Both sides send their first message before either reads (28 December 2026: calls hung forever on this).</summary>
+    [Fact]
+    public async Task Both_sides_can_speak_first()
+    {
+        var name = "tandem-test-" + Guid.NewGuid().ToString("N");
+        await using var tandem = CallPipe.CreateServer(name);
+        await using var host = CallPipe.CreateClient(name);
+        await Task.WhenAll(tandem.WaitForConnectionAsync(), host.ConnectAsync(5000)).WaitAsync(TimeSpan.FromSeconds(10));
+
+        var toHost = new StreamWriter(tandem) { AutoFlush = true };
+        var toTandem = new StreamWriter(host) { AutoFlush = true };
+        var use = CallProtocol.Write(new ToCallHost(CallCommand.Use, "phone"));
+        var phones = CallProtocol.Write(new FromCallHost(Phones: [new CallPhone("phone", "Galaxy A04e", null)]));
+        await toTandem.WriteLineAsync(phones).WaitAsync(TimeSpan.FromSeconds(5));
+        await toHost.WriteLineAsync(use).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(use, await new StreamReader(host).ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(phones, await new StreamReader(tandem).ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("not json")]
