@@ -18,8 +18,11 @@ public static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        // Started through the calls package: this is the call process, not the app.
+        // This is the call process, not the app.
         if (AppIdentity.IsCallProcess) return Calls.CallHost.Run(args);
+        // Windows starts the Store version by itself when a call comes in. A running Tandem already shows
+        // the call, and opening its window on top would only be in the way.
+        if (AppIdentity.IsStore && IsStartedForCall()) return 0;
 
         if (!AppIdentity.IsStore) SetUpInstalledCopy();
         WinRT.ComWrappersSupport.InitializeComWrappers();
@@ -50,6 +53,12 @@ public static class Program
             _ = new App();
         });
         return 0;
+    }
+
+    private static bool IsStartedForCall()
+    {
+        try { return Windows.ApplicationModel.AppInstance.GetActivatedEventArgs()?.Kind == Windows.ApplicationModel.Activation.ActivationKind.PhoneCallActivation; }
+        catch (Exception) { return false; } // then it's an ordinary start
     }
 
     /// <summary>After an update or a quick restart, the Tandem before this one may still be closing.</summary>

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Tandem.App.Services;
 using Windows.ApplicationModel;
@@ -54,10 +55,18 @@ internal static class CallsPackage
         if (Find(manager) is { } existing) await manager.RemovePackageAsync(existing.Id.FullName);
     }
 
-    /// <summary>Starts the call process. Only a start through Windows' app activation gives it the identity.</summary>
+    /// <summary>
+    /// Starts the call process. In the Store version it inherits Tandem's own app identity; otherwise only
+    /// a start through Windows' app activation gives it one.
+    /// </summary>
     public static int Start(string arguments)
     {
-        var package = AppIdentity.IsStore ? Package.Current : Find(new PackageManager()) ?? throw new InvalidOperationException("Tandem's calling part isn't registered.");
+        if (AppIdentity.IsStore)
+        {
+            using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, arguments) { UseShellExecute = false });
+            return process!.Id;
+        }
+        var package = Find(new PackageManager()) ?? throw new InvalidOperationException("Tandem's calling part isn't registered.");
         var manager = (IApplicationActivationManager)new ApplicationActivationManager();
         Marshal.ThrowExceptionForHR(manager.ActivateApplication(package.Id.FamilyName + "!Calls", arguments, 0, out var pid));
         return pid;

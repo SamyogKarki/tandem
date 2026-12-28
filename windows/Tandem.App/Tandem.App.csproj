@@ -27,7 +27,7 @@
     <ApplicationIcon>Assets\tandem.ico</ApplicationIcon>
     <!-- Program.cs provides Main (single instance) -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
   </PropertyGroup>
 
   <ItemGroup>

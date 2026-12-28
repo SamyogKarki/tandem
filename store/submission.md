@@ -71,4 +71,5 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 
 - `store\identity.json` has the values from Partner Center → Product identity.
 - The version is higher than the last one in the Store.
+- The manifest has one `<Application>` and no `AppListEntry="none"`: Partner Center refuses "headless" entries (1.0.1 was refused for that).
 - Install the package with `-Register` and try it: connect, a pretend call, a reply, start with Windows.

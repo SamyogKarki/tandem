@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 namespace Tandem.App.Services;
 
 /// <summary>
-/// Which Tandem this process is. The one from GitHub has no Windows app identity; the one from the
-/// Microsoft Store does ("…!Tandem"), and so does the call process of either ("…!Calls").
+/// Which Tandem this process is. The one from GitHub has no Windows app identity, but its call process
+/// does ("…!Calls"). The one from the Microsoft Store has "…!Tandem", and so does its call process.
 /// </summary>
 internal static class AppIdentity
 {
@@ -13,7 +13,7 @@ internal static class AppIdentity
     /// <summary>Installed by the Microsoft Store: Windows takes care of updates, shortcuts and uninstalling.</summary>
     public static bool IsStore => AppId == "Tandem";
 
-    public static bool IsCallProcess => AppId == "Calls";
+    public static bool IsCallProcess => AppId == "Calls" || (IsStore && Environment.GetCommandLineArgs().Contains(Calls.CallHost.Arg));
 
     /// <summary>Settings, pairing secrets, logs and pictures.</summary>
     public static string DataFolder { get; } = IsStore

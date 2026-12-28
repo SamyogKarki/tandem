@@ -40,13 +40,8 @@
         <desktop:Extension Category="windows.startupTask" Executable="Tandem.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="TandemStartup" Enabled="false" DisplayName="Tandem" />
         </desktop:Extension>
-      </Extensions>
-    </Application>
-    <!-- The call process (Calls\CallHost.cs): only this one takes calls. -->
-    <Application Id="Calls" Executable="Tandem.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements AppListEntry="none" DisplayName="Tandem calls" Description="Your phone's calls on this PC" BackgroundColor="transparent"
-                          Square150x150Logo="Store\Images\Square150x150Logo.png" Square44x44Logo="Store\Images\Square44x44Logo.png" />
-      <Extensions>
+        <!-- "This app takes calls" (Calls\CallHost.cs). It has to be on this one application: the Store
+             refuses a second one that's hidden from the Start menu ("headless app"). -->
         <uap13:Extension Category="windows.phoneCallActivation" />
       </Extensions>
     </Application>
