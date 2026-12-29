@@ -10,7 +10,7 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 
 - **Category:** Utilities & tools
 - **Privacy policy URL:** https://github.com/SamyogKarki/tandem/blob/main/docs/privacy.md
-- **Website / support:** https://github.com/SamyogKarki/tandem and .../issues
+- **Website:** https://github.com/SamyogKarki/tandem. **Support contact:** tandemphone@outlook.com
 - **Price:** free. **Markets:** all.
 - **Personal information:** yes (notifications, calls and files of the user's own phone), with the privacy policy URL.
 - **Product declarations:** untick "Windows can include this product's data in automatic backups to OneDrive": the app's data holds the keys to the phone, and Tandem promises no cloud.
@@ -52,7 +52,7 @@ The Store refuses versions that start with 0, and the package's PublisherDisplay
 
 The first request (28 December 2026) was denied under 10.6.3 "based on the information provided". Asking again needs new or expanded information and a support contact or developer website, hence `docs/calls-permission.md`. Keep this under 500 characters.
 
-> Core feature: answer your own phone's calls on the PC. Windows has one API for that, PhoneLineTransportDevice, and it needs this capability; without it, calls can't work at all. Off until the user turns it on, only for a phone they paired, unregistered when turned off. Nothing is recorded or stored. Same use as Phone Link and Sefirah (9PJV6D1JPG0H). Real call at 1:24: <VIDEO> Full details and support: https://github.com/SamyogKarki/tandem/blob/main/docs/calls-permission.md
+> Core feature: answer your own phone's calls on the PC. Windows has one API for that, PhoneLineTransportDevice, and it needs this capability; without it, calls can't work at all. Off until the user turns it on, only for a phone they paired. Nothing is recorded or stored. Same use as Phone Link and Sefirah (9PJV6D1JPG0H). Real call at 1:24: <VIDEO> Full details: https://github.com/SamyogKarki/tandem/blob/main/docs/calls-permission.md Support: tandemphone@outlook.com
 
 ## Notes for certification
 
@@ -70,6 +70,7 @@ The first request (28 December 2026) was denied under 10.6.3 "based on the infor
 > Without a phone, the app shows its setup guide.
 > Uninstalling removes the app and its settings. Only adb's own key file stays in the user's .android folder, as with every adb installation. The companion app is uninstalled on the phone like any other app.
 > Source code: https://github.com/SamyogKarki/tandem
+> Support: tandemphone@outlook.com
 
 ## Before each submission
 

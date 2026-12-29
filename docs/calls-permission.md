@@ -49,4 +49,4 @@ Windows 11 builds 26300.10248 to 26300.10252 have a bug that stops all Bluetooth
 
 ## Contact
 
-Developer: Samyog Karki. Questions and support: https://github.com/SamyogKarki/tandem/issues
+Developer: Samyog Karki. Questions and support: tandemphone@outlook.com or https://github.com/SamyogKarki/tandem/issues

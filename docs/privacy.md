@@ -31,4 +31,4 @@ The version from the Microsoft Store doesn't use the internet; the Store updates
 
 ## Questions
 
-Open an issue at https://github.com/SamyogKarki/tandem/issues.
+Write to tandemphone@outlook.com or open an issue at https://github.com/SamyogKarki/tandem/issues.
